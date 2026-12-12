@@ -1,0 +1,13 @@
+# Dependências — nunca vão para o repositório
+node_modules/
+
+# Ficheiros de ambiente / sensíveis
+.env
+*.local
+
+# Logs
+*.log
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db

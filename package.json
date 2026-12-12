@@ -1,0 +1,11 @@
+{
+  "name": "boards",
+  "version": "1.0.0",
+  "description": "Moodboard desktop app (Electron + Node.js + MongoDB)",
+  "type": "module",
+  "scripts": {
+    "server": "node server/serve.js",
+    "demo-data": "node server/demo-data.js",
+    "client": "electron client/main.js"
+  }
+}
