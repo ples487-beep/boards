@@ -7,5 +7,11 @@
     "server": "node server/serve.js",
     "demo-data": "node server/demo-data.js",
     "client": "electron client/main.js"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
   }
 }
