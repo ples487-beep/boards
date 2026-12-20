@@ -9,7 +9,7 @@ function criarJanela() {
     width: 1000,
     height: 700,
   });
-  janela.loadFile(path.join(clientDirectory, "index.html"));
+  janela.loadFile(path.join(clientDirectory, "main.html"));
 }
 
 app.whenReady().then(criarJanela);

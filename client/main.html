@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Boards</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app">
+
+  <aside class="sidebar">
+    <h2>Boards</h2>
+    <ul class="board-list" id="board-list"></ul>
+    <button class="add-board" id="add-board-btn">+ New board</button>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <h1 id="board-title">New Board</h1>
+      <div class="topbar-actions">
+        <select class="tags" id="tag-filter" aria-label="Tags">
+          <option value="">Tags</option>
+        </select>
+        <div class="search">
+          <input type="search" placeholder="Search">
+        </div>
+        <button class="avatar" aria-label="Conta"></button>
+      </div>
+    </header>
+    <main class="grid">
+      <div class="card">
+        <h2>Nota</h2>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+      </div>
+      <div class="card">
+        <h2>Nota 2</h2>
+        <p>Maecenas feugiat vehicula suscipit.</p>
+      </div>
+    </main>
+  </div>
+
+  <button class="fab" id="add-item-btn" aria-label="Adicionar item">+</button>
+</body>
+</html>
