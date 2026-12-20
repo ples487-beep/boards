@@ -57,6 +57,11 @@ export async function getBoards(utilizadorId) {
   return await boards.find({ utilizadorId: new ObjectId(utilizadorId) }).toArray();
 }
 
+// só devolve a board se pertencer a esse utilizador
+export async function getBoard(boardId, utilizadorId) {
+  return await boards.findOne({ _id: new ObjectId(boardId), utilizadorId: new ObjectId(utilizadorId) });
+}
+
 export async function apagarBoard(boardId) {
   // os items não podem ficar sem board
   await items.deleteMany({ boardId: new ObjectId(boardId) });
@@ -65,7 +70,8 @@ export async function apagarBoard(boardId) {
 
 // Items
 export async function criarItem(boardId, dados) {
-  const board = await getBoard(boardId);
+  const board = await boards.findOne({ _id: new ObjectId(boardId) });
+  if (!board) throw new Error("A board não existe");
 
   // o item novo fica no fim da board
   const ultimo = await items.findOne({ boardId: board._id }, { sort: { ordem: -1 } });
@@ -84,31 +90,30 @@ export async function criarItem(boardId, dados) {
   return resultado.insertedId;
 }
 
-export async function getItems(boardId) {
-  return await items.find({ boardId: new ObjectId(boardId) }).sort({ ordem: 1 }).toArray();
+// a tag e a procura são opcionais e podem ser usadas em conjunto
+export async function getItems(boardId, tag, procura) {
+  const filtro = { boardId: new ObjectId(boardId) };
+  if (tag) filtro.tags = tag;
+
+  if (procura) {
+    // impede que caracteres como "." ou "(" sejam lidos como parte da expressão regular
+    const texto = new RegExp(procura.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    filtro.$or = [{ titulo: texto }, { conteudo: texto }, { tags: texto }];
+  }
+
+  return await items.find(filtro).sort({ ordem: 1 }).toArray();
 }
 
-export async function getItemsPorTag(boardId, tag) {
-  return await items.find({ boardId: new ObjectId(boardId), tags: tag }).sort({ ordem: 1 }).toArray();
-}
-
-export async function procurarItems(boardId, texto) {
-  // impede que caracteres como "." ou "(" sejam lidos como parte da expressão regular
-  const procura = new RegExp(texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-
-  return await items.find({
-    boardId: new ObjectId(boardId),
-    $or: [{ titulo: procura }, { conteudo: procura }, { tags: procura }],
-  }).sort({ ordem: 1 }).toArray();
+export async function getItem(itemId) {
+  return await items.findOne({ _id: new ObjectId(itemId) });
 }
 
 export async function atualizarItem(itemId, dados) {
-  const campos = { ...dados };
-  delete campos._id; // o _id não pode ser alterado
+  const editaveis = ["tipo", "titulo", "conteudo", "link", "cor", "tamanho", "ordem", "tags"];
+  const campos = {};
 
-  if (campos.boardId) {
-    const board = await getBoard(campos.boardId);
-    campos.boardId = board._id;
+  for (const campo of editaveis) {
+    if (campo in dados) campos[campo] = dados[campo];
   }
 
   await items.updateOne({ _id: new ObjectId(itemId) }, { $set: campos });
@@ -116,11 +121,4 @@ export async function atualizarItem(itemId, dados) {
 
 export async function apagarItem(itemId) {
   await items.deleteOne({ _id: new ObjectId(itemId) });
-}
-
-async function getBoard(boardId) {
-  const board = await boards.findOne({ _id: new ObjectId(boardId) });
-  if (!board) throw new Error("A board não existe");
-
-  return board;
 }
