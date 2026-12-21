@@ -1,15 +1,24 @@
-import { app, BrowserWindow } from "electron";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+// troca entre a interface principal e o login, sem sair do main.html
 
-const clientDirectory = path.dirname(fileURLToPath(import.meta.url));
+const paginaPrincipal = document.getElementById("pagina-principal");
+const paginaLogin = document.getElementById("pagina-login");
 
-function criarJanela() {
-  const janela = new BrowserWindow({
-    width: 1000,
-    height: 700,
-  });
-  janela.loadFile(path.join(clientDirectory, "main.html"));
+function mostrarPagina(pagina) {
+  paginaPrincipal.hidden = pagina !== paginaPrincipal;
+  paginaLogin.hidden = pagina !== paginaLogin;
 }
 
-app.whenReady().then(criarJanela);
+document.getElementById("conta-btn").addEventListener("click", () => {
+  mostrarPagina(paginaLogin);
+});
+
+document.getElementById("voltar-btn").addEventListener("click", (evento) => {
+  evento.preventDefault();
+  mostrarPagina(paginaPrincipal);
+});
+
+// ainda sem autenticação: só evita recarregar a página e volta às boards
+document.getElementById("login-form").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  mostrarPagina(paginaPrincipal);
+});

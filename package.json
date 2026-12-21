@@ -6,7 +6,7 @@
   "scripts": {
     "server": "node server/serve.js",
     "demo-data": "node server/demo-data.js",
-    "client": "electron client/main.js"
+    "client": "electron client/electron.js"
   },
   "dependencies": {
     "mongodb": "^7.10.0"

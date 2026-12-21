@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <title>Boards</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="main.css">
 </head>
-<body class="app">
+<body>
 
+<div class="app" id="pagina-principal">
   <aside class="sidebar">
     <h2>Boards</h2>
     <ul class="board-list" id="board-list"></ul>
@@ -23,7 +24,7 @@
         <div class="search">
           <input type="search" placeholder="Search">
         </div>
-        <button class="avatar" aria-label="Conta"></button>
+        <button class="avatar" id="conta-btn" aria-label="Conta"></button>
       </div>
     </header>
     <main class="grid">
@@ -39,5 +40,26 @@
   </div>
 
   <button class="fab" id="add-item-btn" aria-label="Adicionar item">+</button>
+</div>
+
+<div class="login-page" id="pagina-login" hidden>
+  <div class="login-card">
+    <h1>Log in</h1>
+    <form id="login-form">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="example@mail.com">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Password">
+      </div>
+      <button class="login-submit" type="submit">Log in</button>
+    </form>
+    <p class="footer-text"><a href="#" id="voltar-btn">← Back to boards</a></p>
+  </div>
+</div>
+
+  <script src="main.js"></script>
 </body>
 </html>

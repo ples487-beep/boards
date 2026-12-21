@@ -20,6 +20,11 @@
   box-sizing: border-box;
 }
 
+/* esconde a interface que não está a ser usada (main.js) */
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: "Inter", system-ui, sans-serif;
   background: #0a0a0a;
@@ -28,7 +33,7 @@ body {
 
 /* login */
 
-body.login-page {
+.login-page {
   min-height: 100vh;
   display: flex;
   align-items: center;
