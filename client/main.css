@@ -275,12 +275,36 @@ body {
   color: #9a9a9a;
 }
 
-.delete-item {
-  align-self: flex-end;
-  border: none;
-  background: transparent;
+/* cartões dos items: cada tipo tem o seu aspecto */
+
+/* imagem preenche o cartão */
+.card img {
+  width: 100%;
+  border-radius: 8px;
+  display: block;
+}
+
+/* ligação dos cartões com link: parece texto normal, não link azul */
+.card-link {
+  font-size: 0.8rem;
   color: #9a9a9a;
-  cursor: pointer;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.card-link:hover {
+  color: #ededed;
+  text-decoration: underline;
+}
+
+/* etiquetas (tags) do item */
+.card-tag {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  color: #9a9a9a;
+  border: 1px solid #333;
+  border-radius: 999px;
+  padding: 1px 8px;
 }
 
 /* botao + */

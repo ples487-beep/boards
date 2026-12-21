@@ -172,21 +172,57 @@ async function abrirBoard(board) {
   const items = await pedido("GET", `/boards/${board._id}/items`);
   if (items.length === 0) return mostrarArea(boardVazia);
 
-  // apresentação simples dos items que já existem (a criação vem depois)
   grid.innerHTML = "";
   for (const item of items) {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const titulo = document.createElement("h2");
-    titulo.textContent = item.titulo;
-    const conteudo = document.createElement("p");
-    conteudo.textContent = item.conteudo;
-
-    card.append(titulo, conteudo);
-    grid.append(card);
+    grid.append(criarCartaoItem(item));
   }
   mostrarArea(grid);
+}
+
+// desenha um cartão para cada item; o tipo diz como é desenhado
+function criarCartaoItem(item) {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const titulo = document.createElement("h2");
+  titulo.textContent = item.titulo;
+  card.append(titulo);
+
+  // nota: só texto simples, sem barras verticais
+  if (item.tipo === "nota") {
+    const conteudo = document.createElement("p");
+    conteudo.textContent = item.conteudo;
+    card.append(conteudo);
+  }
+
+  // imagem: mostra a foto guardada em conteudo
+  if (item.tipo === "imagem") {
+    const imagem = document.createElement("img");
+    imagem.src = item.conteudo;
+    imagem.alt = item.titulo;
+    card.append(imagem);
+  }
+
+  // link, música e artigo: só o link, sem preview
+  if (item.link) {
+    const ligacao = document.createElement("a");
+    ligacao.className = "card-link";
+    ligacao.href = item.link;
+    ligacao.target = "_blank";
+    ligacao.rel = "noopener";
+    ligacao.textContent = item.conteudo || item.link;
+    card.append(ligacao);
+  }
+
+  // etiquetas pequenas por baixo do cartão
+  for (const tag of item.tags || []) {
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "card-tag";
+    etiqueta.textContent = tag;
+    card.append(etiqueta);
+  }
+
+  return card;
 }
 
 // o botão do centro e o "+ New board" abrem o mesmo formulário

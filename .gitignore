@@ -5,6 +5,9 @@ node_modules/
 .env
 *.local
 
+# Dados locais do MongoDB
+.mongo-data/
+
 # Logs
 *.log
 
