@@ -9,8 +9,15 @@
 
   <aside class="sidebar">
     <h2>Boards</h2>
-    <ul class="board-list" id="board-list"></ul>
+    <ul class="board-list" id="board-list">
+      <li><button class="active">Moodboard</button></li>
+      <li><button>Watchlist</button></li>
+    </ul>
     <button class="add-board" id="add-board-btn">+ New board</button>
+    <div class="profile">
+      <div class="avatar" aria-label="Conta"></div>
+      <span class="profile-name">Ana Teste</span>
+    </div>
   </aside>
 
   <div class="content">
@@ -23,7 +30,6 @@
         <div class="search">
           <input type="search" placeholder="Search">
         </div>
-        <button class="avatar" aria-label="Conta"></button>
       </div>
     </header>
     <main class="grid">
@@ -39,5 +45,6 @@
   </div>
 
   <button class="fab" id="add-item-btn" aria-label="Adicionar item">+</button>
+  <script src="ui.js"></script>
 </body>
 </html>

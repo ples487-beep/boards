@@ -215,13 +215,29 @@ body.login-page {
   width: 100%;
 }
 
+/* perfil no fundo da sidebar */
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #222;
+}
+
 .avatar {
   border: none;
   border-radius: 10px;
   background: #fff;
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   cursor: pointer;
+}
+
+.profile-name {
+  font-size: 0.85rem;
+  color: #9a9a9a;
 }
 
 /* grelha */
