@@ -16,7 +16,7 @@
 
   <div class="content">
     <header class="topbar">
-      <h1 id="board-title">New Board</h1>
+      <h1 id="board-title"></h1>
       <div class="topbar-actions">
         <select class="tags" id="tag-filter" aria-label="Tags">
           <option value="">Tags</option>
@@ -24,19 +24,57 @@
         <div class="search">
           <input type="search" placeholder="Search">
         </div>
-        <button class="avatar" id="conta-btn" aria-label="Conta"></button>
+        <button class="avatar" id="conta-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
+          </svg>
+          <span id="conta-nome">Login</span>
+        </button>
+        <button class="botao-cancelar" id="logout-btn" hidden>Terminar sessão</button>
       </div>
     </header>
-    <main class="grid">
-      <div class="card">
-        <h2>Nota</h2>
-        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-      </div>
-      <div class="card">
-        <h2>Nota 2</h2>
-        <p>Maecenas feugiat vehicula suscipit.</p>
-      </div>
-    </main>
+
+    <div class="estado" id="sem-sessao">
+      <p>Faz login para veres as tuas boards</p>
+      <button class="botao" id="sem-sessao-btn">Login</button>
+    </div>
+
+    <div class="estado" id="sem-boards" hidden>
+      <p>Ainda não existem boards</p>
+      <button class="botao" id="criar-board-btn">Criar nova board</button>
+    </div>
+
+    <div class="estado" id="criar-board" hidden>
+      <form class="login-card board-form" id="board-form">
+        <h1>Nova board</h1>
+        <div class="field">
+          <label for="board-nome">Nome</label>
+          <input type="text" id="board-nome" placeholder="Ex.: Moodboard">
+        </div>
+        <div class="field">
+          <label for="board-descricao">Descrição (opcional)</label>
+          <input type="text" id="board-descricao" placeholder="Para que serve esta board?">
+        </div>
+        <p class="erro" id="board-erro"></p>
+        <button class="login-submit" type="submit">Criar board</button>
+        <button class="botao-cancelar" type="button" id="cancelar-board-btn">Cancelar</button>
+      </form>
+    </div>
+
+    <div class="estado" id="board-vazia" hidden>
+      <p>Esta board ainda está vazia</p>
+      <p class="estado-dica">Em breve vais poder adicionar:</p>
+      <ul class="sugestoes">
+        <li>Notas</li>
+        <li>Imagens</li>
+        <li>Links</li>
+        <li>Músicas</li>
+        <li>Artigos</li>
+      </ul>
+    </div>
+
+    <main class="grid" id="grid" hidden></main>
   </div>
 
   <button class="fab" id="add-item-btn" aria-label="Adicionar item">+</button>
@@ -45,7 +83,7 @@
 <div class="login-page" id="pagina-login" hidden>
   <div class="login-card">
     <h1>Log in</h1>
-    <form id="login-form">
+    <form id="login-form" novalidate>
       <div class="field">
         <label for="email">Email</label>
         <input type="email" id="email" placeholder="example@mail.com">
@@ -54,9 +92,34 @@
         <label for="password">Password</label>
         <input type="password" id="password" placeholder="Password">
       </div>
-      <button class="login-submit" type="submit">Log in</button>
+      <p class="erro" id="login-erro"></p>
+      <button class="login-submit" type="submit" id="login-submit">Log in</button>
     </form>
+    <p class="footer-text"><a href="#" id="ir-registo-btn">Caso não tenha conta ainda, clique aqui para criar uma.</a></p>
     <p class="footer-text"><a href="#" id="voltar-btn">← Back to boards</a></p>
+  </div>
+</div>
+
+<div class="login-page" id="pagina-registo" hidden>
+  <div class="login-card">
+    <h1>Criar conta</h1>
+    <form id="registo-form" novalidate>
+      <div class="field">
+        <label for="registo-nome">Nome</label>
+        <input type="text" id="registo-nome" placeholder="O teu nome">
+      </div>
+      <div class="field">
+        <label for="registo-email">Email</label>
+        <input type="email" id="registo-email" placeholder="example@mail.com">
+      </div>
+      <div class="field">
+        <label for="registo-password">Password</label>
+        <input type="password" id="registo-password" placeholder="Password">
+      </div>
+      <p class="erro" id="registo-erro"></p>
+      <button class="login-submit" type="submit" id="registo-submit">Criar conta</button>
+    </form>
+    <p class="footer-text"><a href="#" id="voltar-login-btn">← Voltar ao login</a></p>
   </div>
 </div>
 

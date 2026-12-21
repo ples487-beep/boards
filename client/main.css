@@ -86,6 +86,11 @@ body {
   background-color: #e0e0e0;
 }
 
+.login-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 
 .footer-text {
   text-align: center;
@@ -224,9 +229,19 @@ body {
   border: none;
   border-radius: 10px;
   background: #fff;
-  width: 40px;
+  color: #111;
   height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.avatar:hover {
+  background-color: #e0e0e0;
 }
 
 /* grelha */
@@ -284,3 +299,76 @@ body {
   cursor: pointer;
 }
 
+/* mensagens da área principal (sem sessão, sem boards, board vazia) */
+
+.estado {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px 80px;
+  text-align: center;
+  color: #9a9a9a;
+}
+
+.estado-dica {
+  font-size: 0.8rem;
+}
+
+.botao {
+  border: none;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  padding: 12px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao:hover {
+  background-color: #e0e0e0;
+}
+
+.sugestoes {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sugestoes li {
+  background: #1c1c1f;
+  color: #ededed;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+/* formulário de nova board (usa o mesmo cartão do login) */
+
+.board-form {
+  text-align: left;
+  color: #ededed;
+}
+
+.botao-cancelar {
+  border: none;
+  background: transparent;
+  color: #9a9a9a;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.botao-cancelar:hover {
+  color: #ededed;
+}
+
+.erro {
+  min-height: 1em;
+  font-size: 0.8rem;
+  color: #ff6b6b;
+}

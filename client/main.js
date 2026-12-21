@@ -1,14 +1,251 @@
-// troca entre a interface principal e o login, sem sair do main.html
+// troca entre a interface principal, o login e o registo, sem sair do main.html
+
+const SERVIDOR = "http://localhost:3000";
 
 const paginaPrincipal = document.getElementById("pagina-principal");
 const paginaLogin = document.getElementById("pagina-login");
+const paginaRegisto = document.getElementById("pagina-registo");
+
+// áreas da parte principal: só uma está visível de cada vez
+const semSessao = document.getElementById("sem-sessao");
+const semBoards = document.getElementById("sem-boards");
+const criarBoard = document.getElementById("criar-board");
+const boardVazia = document.getElementById("board-vazia");
+const grid = document.getElementById("grid");
+
+const boardList = document.getElementById("board-list");
+const boardTitle = document.getElementById("board-title");
+const boardForm = document.getElementById("board-form");
+const loginForm = document.getElementById("login-form");
+const registoForm = document.getElementById("registo-form");
+const contaNome = document.getElementById("conta-nome");
+const logoutBtn = document.getElementById("logout-btn");
+
+// sessão: o token e o utilizador dados pelo servidor (a password nunca é guardada)
+let token = null;
+let utilizador = null;
+let boards = [];
+let boardAtual = null;
+let areaAtual = semSessao;
+let areaAnterior = semSessao;
 
 function mostrarPagina(pagina) {
   paginaPrincipal.hidden = pagina !== paginaPrincipal;
   paginaLogin.hidden = pagina !== paginaLogin;
+  paginaRegisto.hidden = pagina !== paginaRegisto;
 }
 
+function mostrarArea(area) {
+  for (const elemento of [semSessao, semBoards, criarBoard, boardVazia, grid]) {
+    elemento.hidden = elemento !== area;
+  }
+  areaAtual = area;
+}
+
+// pedidos ao servidor (recebe e envia JSON)
+async function pedido(metodo, caminho, dados) {
+  let resposta;
+  try {
+    resposta = await fetch(SERVIDOR + caminho, {
+      method: metodo,
+      headers: { "Content-Type": "application/json", Authorization: token || "" },
+      body: dados ? JSON.stringify(dados) : undefined,
+      signal: AbortSignal.timeout(10000), // desiste se o servidor não responder em 10 segundos
+    });
+  } catch {
+    throw new Error("Não foi possível ligar ao servidor");
+  }
+
+  let resultado;
+  try {
+    resultado = await resposta.json();
+  } catch {
+    throw new Error("Resposta inesperada do servidor");
+  }
+
+  // o token deixou de ser válido (por exemplo, o servidor foi reiniciado)
+  if (resposta.status === 401 && token) {
+    terminarSessao();
+    document.getElementById("login-erro").textContent = "A sessão terminou, faz login outra vez";
+    throw new Error("A sessão terminou, faz login outra vez");
+  }
+
+  if (!resposta.ok) throw new Error(resultado.erro || "Resposta inesperada do servidor");
+
+  return resultado;
+}
+
+// Sessão
+async function iniciarSessao(dados) {
+  if (!dados || !dados.token || !dados.utilizador || !dados.utilizador.nome) {
+    throw new Error("Resposta inesperada do servidor");
+  }
+
+  token = dados.token;
+  utilizador = dados.utilizador;
+  // só o necessário para retomar a sessão: o token e o nome a mostrar
+  localStorage.setItem("sessao", JSON.stringify({ token: token, utilizador: { nome: utilizador.nome } }));
+
+  contaNome.textContent = utilizador.nome;
+  logoutBtn.hidden = false;
+  mostrarPagina(paginaPrincipal);
+
+  try {
+    await carregarBoards();
+  } catch (falha) {
+    terminarSessao();
+    document.getElementById("login-erro").textContent = falha.message;
+  }
+}
+
+// apaga tudo o que era do utilizador e volta ao login
+function terminarSessao() {
+  token = null;
+  utilizador = null;
+  boards = [];
+  boardAtual = null;
+  localStorage.removeItem("sessao");
+
+  contaNome.textContent = "Login";
+  logoutBtn.hidden = true;
+  boardList.innerHTML = "";
+  boardTitle.textContent = "";
+  grid.innerHTML = "";
+
+  for (const form of [loginForm, registoForm, boardForm]) form.reset();
+  for (const id of ["login-erro", "registo-erro", "board-erro"]) {
+    document.getElementById(id).textContent = "";
+  }
+
+  areaAnterior = semSessao;
+  mostrarArea(semSessao);
+  mostrarPagina(paginaLogin);
+}
+
+// ao abrir a aplicação, recupera a sessão guardada (se existir)
+async function recuperarSessao() {
+  const sessaoGuardada = localStorage.getItem("sessao");
+  if (!sessaoGuardada) return;
+
+  try {
+    await iniciarSessao(JSON.parse(sessaoGuardada));
+  } catch {
+    terminarSessao();
+  }
+}
+
+// Boards
+async function carregarBoards(boardId) {
+  boards = await pedido("GET", "/boards");
+
+  const board = boards.find((board) => board._id === boardId) || boards[0];
+  if (board) {
+    await abrirBoard(board);
+  } else {
+    boardAtual = null;
+    boardTitle.textContent = "";
+    mostrarListaBoards();
+    mostrarArea(semBoards);
+  }
+}
+
+function mostrarListaBoards() {
+  boardList.innerHTML = "";
+
+  for (const board of boards) {
+    const botao = document.createElement("button");
+    botao.textContent = board.nome;
+    botao.classList.toggle("active", board === boardAtual);
+    botao.addEventListener("click", () => abrirBoard(board));
+
+    const item = document.createElement("li");
+    item.append(botao);
+    boardList.append(item);
+  }
+}
+
+async function abrirBoard(board) {
+  boardAtual = board;
+  boardTitle.textContent = board.nome;
+  mostrarListaBoards();
+
+  const items = await pedido("GET", `/boards/${board._id}/items`);
+  if (items.length === 0) return mostrarArea(boardVazia);
+
+  // apresentação simples dos items que já existem (a criação vem depois)
+  grid.innerHTML = "";
+  for (const item of items) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const titulo = document.createElement("h2");
+    titulo.textContent = item.titulo;
+    const conteudo = document.createElement("p");
+    conteudo.textContent = item.conteudo;
+
+    card.append(titulo, conteudo);
+    grid.append(card);
+  }
+  mostrarArea(grid);
+}
+
+// o botão do centro e o "+ New board" abrem o mesmo formulário
+function abrirCriarBoard() {
+  if (!token) return mostrarPagina(paginaLogin);
+
+  boardForm.reset();
+  document.getElementById("board-erro").textContent = "";
+  if (areaAtual !== criarBoard) areaAnterior = areaAtual;
+
+  mostrarArea(criarBoard);
+  document.getElementById("board-nome").focus();
+}
+
+boardForm.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const erro = document.getElementById("board-erro");
+
+  const nome = document.getElementById("board-nome").value.trim();
+  const descricao = document.getElementById("board-descricao").value.trim();
+  if (!nome) {
+    erro.textContent = "A board precisa de um nome";
+    return;
+  }
+
+  try {
+    const board = await pedido("POST", "/boards", { nome: nome, descricao: descricao });
+    await carregarBoards(board._id);
+  } catch (falha) {
+    erro.textContent = falha.message;
+  }
+});
+
+document.getElementById("criar-board-btn").addEventListener("click", abrirCriarBoard);
+document.getElementById("add-board-btn").addEventListener("click", abrirCriarBoard);
+document.getElementById("cancelar-board-btn").addEventListener("click", () => {
+  mostrarArea(areaAnterior);
+});
+
+// Login e registo
 document.getElementById("conta-btn").addEventListener("click", () => {
+  if (!token) mostrarPagina(paginaLogin);
+});
+
+logoutBtn.addEventListener("click", terminarSessao);
+
+document.getElementById("ir-registo-btn").addEventListener("click", (evento) => {
+  evento.preventDefault();
+  document.getElementById("registo-erro").textContent = "";
+  mostrarPagina(paginaRegisto);
+  document.getElementById("registo-nome").focus();
+});
+
+document.getElementById("voltar-login-btn").addEventListener("click", (evento) => {
+  evento.preventDefault();
+  mostrarPagina(paginaLogin);
+});
+
+document.getElementById("sem-sessao-btn").addEventListener("click", () => {
   mostrarPagina(paginaLogin);
 });
 
@@ -17,8 +254,66 @@ document.getElementById("voltar-btn").addEventListener("click", (evento) => {
   mostrarPagina(paginaPrincipal);
 });
 
-// ainda sem autenticação: só evita recarregar a página e volta às boards
-document.getElementById("login-form").addEventListener("submit", (evento) => {
+loginForm.addEventListener("submit", async (evento) => {
   evento.preventDefault();
-  mostrarPagina(paginaPrincipal);
+  const erro = document.getElementById("login-erro");
+  const botao = document.getElementById("login-submit");
+  if (botao.disabled) return; // já há um pedido a decorrer
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  if (!email || !password) {
+    erro.textContent = "Preenche o email e a password";
+    return;
+  }
+
+  // enquanto espera pelo servidor, o botão fica bloqueado
+  erro.textContent = "";
+  botao.disabled = true;
+  botao.textContent = "A entrar...";
+  try {
+    const resposta = await pedido("POST", "/login", { email: email, password: password });
+    await iniciarSessao(resposta);
+    loginForm.reset();
+  } catch (falha) {
+    erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Log in";
+  }
 });
+
+registoForm.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const erro = document.getElementById("registo-erro");
+  const botao = document.getElementById("registo-submit");
+  if (botao.disabled) return; // já há um pedido a decorrer
+
+  const nome = document.getElementById("registo-nome").value.trim();
+  const email = document.getElementById("registo-email").value.trim();
+  const password = document.getElementById("registo-password").value;
+  if (!nome || !email || !password) {
+    erro.textContent = "Preenche o nome, o email e a password";
+    return;
+  }
+  if (!email.includes("@")) {
+    erro.textContent = "O email não é válido";
+    return;
+  }
+
+  erro.textContent = "";
+  botao.disabled = true;
+  botao.textContent = "A criar conta...";
+  try {
+    const resposta = await pedido("POST", "/registo", { nome: nome, email: email, password: password });
+    await iniciarSessao(resposta);
+    registoForm.reset();
+  } catch (falha) {
+    erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Criar conta";
+  }
+});
+
+recuperarSessao();

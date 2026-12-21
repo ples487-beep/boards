@@ -18,6 +18,7 @@ const boardsSchema = {
   properties: {
     utilizadorId: { bsonType: "objectId" },
     nome: { bsonType: "string" },
+    descricao: { bsonType: "string" },
     fundo: { bsonType: "string" },
     fonte: { bsonType: "string" },
   },

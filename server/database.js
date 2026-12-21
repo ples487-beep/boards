@@ -46,6 +46,7 @@ export async function criarBoard(utilizadorId, dados) {
   const resultado = await boards.insertOne({
     utilizadorId: dono._id,
     nome: dados.nome,
+    descricao: dados.descricao || "",
     fundo: dados.fundo || "",
     fonte: dados.fonte || "",
   });
