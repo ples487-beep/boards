@@ -33,6 +33,7 @@ const itemsSchema = {
     titulo: { bsonType: "string" },
     conteudo: { bsonType: "string" },
     link: { bsonType: "string" },
+    imagem: { bsonType: "string" },
     cor: { bsonType: "string" },
     tamanho: { bsonType: "string" },
     ordem: { bsonType: "int" },

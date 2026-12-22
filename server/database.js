@@ -82,6 +82,7 @@ export async function criarItem(boardId, dados) {
     titulo: dados.titulo,
     conteudo: dados.conteudo || "",
     link: dados.link || "",
+    imagem: dados.imagem || "",
     cor: dados.cor || "",
     tamanho: dados.tamanho || "normal",
     ordem: ultimo ? ultimo.ordem + 1 : 1,
@@ -110,7 +111,7 @@ export async function getItem(itemId) {
 }
 
 export async function atualizarItem(itemId, dados) {
-  const editaveis = ["tipo", "titulo", "conteudo", "link", "cor", "tamanho", "ordem", "tags"];
+  const editaveis = ["tipo", "titulo", "conteudo", "link", "imagem", "cor", "tamanho", "ordem", "tags"];
   const campos = {};
 
   for (const campo of editaveis) {

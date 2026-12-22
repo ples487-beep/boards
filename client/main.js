@@ -176,9 +176,10 @@ async function abrirBoard(board) {
   mostrarListaBoards();
 
   const items = await pedido("GET", `/boards/${board._id}/items`);
-  // items antigos: o link estava repetido no conteudo, que agora é a descrição
+  // items antigos: a imagem ou o link estavam no conteudo, que agora é só a descrição
   for (const item of items) {
-    if (item.conteudo === item.link) item.conteudo = "";
+    if (item.conteudo.startsWith("data:")) item.imagem = item.conteudo;
+    if (item.conteudo === item.imagem || item.conteudo === item.link) item.conteudo = "";
   }
 
   itemsAtuais = items;
@@ -189,11 +190,6 @@ async function abrirBoard(board) {
 
   mostrarItens(items);
   mostrarArea(grid);
-}
-
-// as imagens escolhidas no computador ficam guardadas em texto (base64) no conteudo
-function temImagemGuardada(item) {
-  return item.conteudo.startsWith("data:");
 }
 
 // desenha um cartão para cada item; o tipo diz como é desenhado
@@ -216,16 +212,16 @@ function criarCartaoItem(item) {
   card.append(titulo);
 
   // descrição: só texto simples, sem barras verticais
-  if (item.conteudo && !temImagemGuardada(item)) {
+  if (item.conteudo) {
     const conteudo = document.createElement("p");
     conteudo.textContent = item.conteudo;
     card.append(conteudo);
   }
 
-  // imagem: mostra a foto guardada em conteudo ou, se não houver, a do link
-  if (item.tipo === "imagem") {
+  // imagem: mostra a que foi escolhida no computador ou, se não houver, a do link
+  if (item.imagem || (item.tipo === "imagem" && item.link)) {
     const imagem = document.createElement("img");
-    imagem.src = temImagemGuardada(item) ? item.conteudo : item.link;
+    imagem.src = item.imagem || item.link;
     imagem.alt = item.titulo;
     card.append(imagem);
   }
@@ -338,23 +334,24 @@ itemForm.addEventListener("submit", async (evento) => {
   const tags = document.getElementById("item-tags").value
     .split(",").map((tag) => tag.trim()).filter(Boolean);
 
-  // se houver ficheiro de imagem, o conteudo passa a ser a imagem em base64
+  // o ficheiro de imagem é guardado em texto (base64)
   const ficheiroImagem = document.getElementById("item-imagem").files[0];
   let tipo = link ? "link" : "nota";
-  let conteudo = descricao;
+  let imagem = "";
 
   botao.disabled = true;
   try {
     if (ficheiroImagem) {
       tipo = "imagem";
-      conteudo = await lerComoBase64(ficheiroImagem);
+      imagem = await lerComoBase64(ficheiroImagem);
     }
 
     await pedido("POST", `/boards/${boardAtual._id}/items`, {
       tipo: tipo,
       titulo: titulo,
-      conteudo: conteudo,
+      conteudo: descricao,
       link: link,
+      imagem: imagem,
       cor: "",
       tags: tags,
     });
@@ -370,7 +367,7 @@ document.getElementById("cancelar-item-btn").addEventListener("click", () => {
   mostrarArea(areaAnterior);
 });
 
-// lê um ficheiro de imagem e devolve-o como data URL (base64) para guardar em conteudo
+// lê um ficheiro de imagem e devolve-o como data URL (base64) para guardar no item
 function lerComoBase64(ficheiro) {
   return new Promise((resolve, reject) => {
     const leitor = new FileReader();
@@ -388,7 +385,7 @@ let itemEmEdicao = null;
 function abrirEditarItem(item) {
   itemEmEdicao = item;
   document.getElementById("editar-titulo").value = item.titulo || "";
-  document.getElementById("editar-descricao").value = temImagemGuardada(item) ? "" : item.conteudo;
+  document.getElementById("editar-descricao").value = item.conteudo;
   document.getElementById("editar-link").value = item.link;
   document.getElementById("editar-tags").value = (item.tags || []).join(", ");
   document.getElementById("editar-imagem").value = ""; // limpa a escolha anterior
@@ -428,18 +425,19 @@ editarForm.addEventListener("submit", async (evento) => {
 
   botao.disabled = true;
   try {
-    // uma imagem nova substitui o conteudo; sem imagem nova, mantém-se a que já existia
-    let conteudo = temImagemGuardada(item) ? item.conteudo : descricao;
+    // sem imagem nova, mantém-se a que já existia
+    let imagem = item.imagem || "";
     if (ficheiroImagem) {
       tipo = "imagem";
-      conteudo = await lerComoBase64(ficheiroImagem);
+      imagem = await lerComoBase64(ficheiroImagem);
     }
 
     await pedido("PUT", `/items/${item._id}`, {
       tipo: tipo,
       titulo: titulo,
-      conteudo: conteudo,
+      conteudo: descricao,
       link: link,
+      imagem: imagem,
       tags: tags,
     });
     await abrirBoard(boardAtual);
@@ -503,9 +501,7 @@ function mostrarItens(items) {
     const tags = item.tags || [];
     if (tagAtiva && !tags.includes(tagAtiva)) continue;
 
-    // o texto de uma imagem guardada não entra na pesquisa
-    const conteudo = temImagemGuardada(item) ? "" : item.conteudo;
-    const pesquisavel = [item.titulo, conteudo, item.link, ...tags].join(" ").toLowerCase();
+    const pesquisavel = [item.titulo, item.conteudo, item.link, ...tags].join(" ").toLowerCase();
     if (pesquisavel.includes(texto)) grid.append(criarCartaoItem(item));
   }
 }
