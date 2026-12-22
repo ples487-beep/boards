@@ -53,5 +53,5 @@ pnpm run client
 
 ## Divisão de tarefas
 
-- **Tiago** - ligar o cliente ao servidor do DEI; cliente numa só página; boards do utilizador, registo de conta e sessão; correções nos items e pesquisa , campos de link e descrição , ligação ao MongoDB, script de dados de exemplo , rotas da API
+- **Tiago** - ligar o cliente ao servidor do DEI; cliente numa só página; boards do utilizador, registo de conta e sessão, campos de link e descrição , ligação ao MongoDB, script de dados de exemplo , rotas da API
 - **Miguel** - setup do projeto, página base , login simples , cartões a partir dos dados ,adicionar , editar e remover items , imagens e tags
