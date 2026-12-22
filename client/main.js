@@ -348,6 +348,7 @@ function abrirEditarItem(item) {
   document.getElementById("editar-titulo").value = item.titulo || "";
   document.getElementById("editar-conteudo").value = item.conteudo || "";
   document.getElementById("editar-tags").value = (item.tags || []).join(", ");
+  document.getElementById("editar-imagem").value = ""; // limpa a escolha anterior
   document.getElementById("editar-erro").textContent = "";
   areaAnterior = areaAtual;
   mostrarArea(editarItem);
@@ -366,10 +367,17 @@ editarForm.addEventListener("submit", async (evento) => {
   const tags = document.getElementById("editar-tags").value
     .split(",").map((tag) => tag.trim()).filter(Boolean);
 
+  // se o utilizador escolher uma imagem nova, substitui o conteudo pela imagem em base64
+  const ficheiroImagem = document.getElementById("editar-imagem").files[0];
+  let conteudoFinal = document.getElementById("editar-conteudo").value.trim();
+  if (ficheiroImagem) {
+    conteudoFinal = await lerComoBase64(ficheiroImagem);
+  }
+
   try {
     await pedido("PUT", `/items/${itemEmEdicao._id}`, {
       titulo: titulo,
-      conteudo: document.getElementById("editar-conteudo").value.trim(),
+      conteudo: conteudoFinal,
       tags: tags,
     });
     await abrirBoard(boardAtual);
