@@ -1,15 +1,12 @@
-import { app, BrowserWindow } from "electron";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const clientDirectory = path.dirname(fileURLToPath(import.meta.url));
+const { app, BrowserWindow } = require("electron");
+const path = require("path");
 
 function criarJanela() {
   const janela = new BrowserWindow({
     width: 1000,
     height: 700,
   });
-  janela.loadFile(path.join(clientDirectory, "main.html"));
+  janela.loadFile(path.join(__dirname, "main.html"));
 }
 
 app.whenReady().then(criarJanela);

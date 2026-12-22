@@ -1,6 +1,6 @@
 // troca entre a interface principal, o login e o registo, sem sair do main.html
 
-const SERVIDOR = "http://localhost:3000";
+const SERVIDOR = "http://10.17.0.242:3000";
 
 const paginaPrincipal = document.getElementById("pagina-principal");
 const paginaLogin = document.getElementById("pagina-login");
@@ -15,6 +15,7 @@ const grid = document.getElementById("grid");
 
 const boardList = document.getElementById("board-list");
 const boardTitle = document.getElementById("board-title");
+const pesquisa = document.getElementById("pesquisa");
 const boardForm = document.getElementById("board-form");
 const loginForm = document.getElementById("login-form");
 const registoForm = document.getElementById("registo-form");
@@ -26,6 +27,7 @@ let token = null;
 let utilizador = null;
 let boards = [];
 let boardAtual = null;
+let itemsAtuais = [];
 let areaAtual = semSessao;
 let areaAnterior = semSessao;
 
@@ -104,6 +106,7 @@ function terminarSessao() {
   utilizador = null;
   boards = [];
   boardAtual = null;
+  itemsAtuais = [];
   localStorage.removeItem("sessao");
 
   contaNome.textContent = "Login";
@@ -111,9 +114,12 @@ function terminarSessao() {
   boardList.innerHTML = "";
   boardTitle.textContent = "";
   grid.innerHTML = "";
+  pesquisa.value = "";
+  tagAtiva = "";
+  desenharFiltroTags([]);
 
-  for (const form of [loginForm, registoForm, boardForm]) form.reset();
-  for (const id of ["login-erro", "registo-erro", "board-erro"]) {
+  for (const form of [loginForm, registoForm, boardForm, itemForm, editarForm]) form.reset();
+  for (const id of ["login-erro", "registo-erro", "board-erro", "item-erro", "editar-erro"]) {
     document.getElementById(id).textContent = "";
   }
 
@@ -170,21 +176,29 @@ async function abrirBoard(board) {
   mostrarListaBoards();
 
   const items = await pedido("GET", `/boards/${board._id}/items`);
+  // items antigos: a imagem ou o link estavam no conteudo, que agora é só a descrição
+  for (const item of items) {
+    if (item.conteudo.startsWith("data:")) item.imagem = item.conteudo;
+    if (item.conteudo === item.imagem || item.conteudo === item.link) item.conteudo = "";
+  }
+
+  itemsAtuais = items;
   tagAtiva = "";
+  pesquisa.value = "";
   desenharFiltroTags(items);
   if (items.length === 0) return mostrarArea(boardVazia);
 
-  grid.innerHTML = "";
-  for (const item of items) {
-    grid.append(criarCartaoItem(item));
-  }
+  mostrarItens(items);
   mostrarArea(grid);
 }
 
-// desenha um cartão para cada item; o tipo diz como é desenhado
+// cria o cartão de um item
 function criarCartaoItem(item) {
   const card = document.createElement("div");
   card.className = "card";
+
+  // o stopPropagation, mais abaixo, evita que o link e o botão de editar também abram o item
+  card.addEventListener("click", () => abrirItem(item));
 
   // botão de editar no canto superior direito
   const editar = document.createElement("button");
@@ -193,53 +207,101 @@ function criarCartaoItem(item) {
   icone.src = "icon/edit_icon.svg";
   icone.alt = "Editar";
   editar.append(icone);
-  editar.addEventListener("click", () => abrirEditarItem(item));
+  editar.addEventListener("click", (evento) => {
+    evento.stopPropagation();
+    abrirEditarItem(item);
+  });
   card.append(editar);
 
   const titulo = document.createElement("h2");
   titulo.textContent = item.titulo;
   card.append(titulo);
 
-  // nota: só texto simples, sem barras verticais
-  if (item.tipo === "nota") {
+  if (item.conteudo) {
     const conteudo = document.createElement("p");
     conteudo.textContent = item.conteudo;
     card.append(conteudo);
   }
 
-  // imagem: mostra a foto guardada em conteudo
-  if (item.tipo === "imagem") {
+  if (imagemDoItem(item)) {
     const imagem = document.createElement("img");
-    imagem.src = item.conteudo;
+    imagem.src = imagemDoItem(item);
     imagem.alt = item.titulo;
     card.append(imagem);
   }
 
-  // link, música e artigo: só o link, sem preview
   if (item.link) {
     const ligacao = document.createElement("a");
     ligacao.className = "card-link";
     ligacao.href = item.link;
     ligacao.target = "_blank";
     ligacao.rel = "noopener";
-    ligacao.textContent = item.conteudo || item.link;
+    ligacao.textContent = item.link;
+    ligacao.addEventListener("click", (evento) => evento.stopPropagation());
     card.append(ligacao);
   }
 
-  // etiquetas pequenas por baixo do cartão, lado a lado
   if ((item.tags || []).length) {
     const linhaTags = document.createElement("div");
     linhaTags.className = "card-tags";
-    for (const tag of item.tags) {
-      const etiqueta = document.createElement("span");
-      etiqueta.className = "card-tag";
-      etiqueta.textContent = tag;
-      linhaTags.append(etiqueta);
-    }
+    mostrarTags(linhaTags, item.tags);
     card.append(linhaTags);
   }
 
   return card;
+}
+
+// a imagem escolhida no computador ou, se não houver, a do link
+function imagemDoItem(item) {
+  return item.imagem || (item.tipo === "imagem" ? item.link : "");
+}
+
+function mostrarTags(elemento, tags) {
+  elemento.innerHTML = "";
+  for (const tag of tags) {
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "card-tag";
+    etiqueta.textContent = tag;
+    elemento.append(etiqueta);
+  }
+}
+
+// abre o item por cima da board, com tudo o que tem lá dentro
+const itemAberto = document.getElementById("item-aberto");
+let itemVisivel = null;
+
+function abrirItem(item) {
+  itemVisivel = item;
+  document.getElementById("aberto-titulo").textContent = item.titulo;
+
+  const imagem = document.getElementById("aberto-imagem");
+  imagem.hidden = !imagemDoItem(item);
+  imagem.src = imagemDoItem(item);
+
+  const descricao = document.getElementById("aberto-descricao");
+  descricao.hidden = !item.conteudo;
+  descricao.textContent = item.conteudo;
+
+  const ligacao = document.getElementById("aberto-link");
+  ligacao.hidden = !item.link;
+  ligacao.href = item.link;
+  ligacao.textContent = item.link;
+
+  mostrarTags(document.getElementById("aberto-tags"), item.tags || []);
+  itemAberto.showModal();
+  itemAberto.scrollTop = 0;
+}
+
+document.getElementById("aberto-fechar-btn").addEventListener("click", () => itemAberto.close());
+
+document.getElementById("aberto-editar-btn").addEventListener("click", () => {
+  itemAberto.close();
+  abrirEditarItem(itemVisivel);
+});
+
+// guarda a área para onde o Cancelar volta (nunca outro formulário)
+function guardarAreaAnterior() {
+  if (![criarBoard, criarItem, editarItem].includes(areaAtual)) areaAnterior = areaAtual;
 }
 
 // o botão do centro e o "+ New board" abrem o mesmo formulário
@@ -248,7 +310,7 @@ function abrirCriarBoard() {
 
   boardForm.reset();
   document.getElementById("board-erro").textContent = "";
-  if (areaAtual !== criarBoard) areaAnterior = areaAtual;
+  guardarAreaAnterior();
 
   mostrarArea(criarBoard);
   document.getElementById("board-nome").focus();
@@ -257,6 +319,8 @@ function abrirCriarBoard() {
 boardForm.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const erro = document.getElementById("board-erro");
+  const botao = boardForm.querySelector("[type=submit]");
+  if (botao.disabled) return;
 
   const nome = document.getElementById("board-nome").value.trim();
   const descricao = document.getElementById("board-descricao").value.trim();
@@ -265,23 +329,42 @@ boardForm.addEventListener("submit", async (evento) => {
     return;
   }
 
+  botao.disabled = true;
   try {
     const board = await pedido("POST", "/boards", { nome: nome, descricao: descricao });
     await carregarBoards(board._id);
   } catch (falha) {
     erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
   }
 });
 
-// o botão "+" abre um formulário igual ao de nova board, mas para itens
+// só aceita endereços http e https, sem espaços
+function linkValido(link) {
+  if (link === "http://" || link === "https://" || link.includes(" ")) return false;
+  return link.startsWith("http://") || link.startsWith("https://");
+}
+
+// "web, ideias" passa a ["web", "ideias"]
+function lerTags(texto) {
+  const tags = [];
+  for (const parte of texto.split(",")) {
+    const tag = parte.trim();
+    if (tag) tags.push(tag);
+  }
+  return tags;
+}
+
+// o botão "+" abre o formulário de novo item
 const criarItem = document.getElementById("criar-item");
 const itemForm = document.getElementById("item-form");
 
 document.getElementById("add-item-btn").addEventListener("click", () => {
-  if (!boardAtual) return; // sem board aberta não há onde meter o item
+  if (!boardAtual) return;
   itemForm.reset();
   document.getElementById("item-erro").textContent = "";
-  if (areaAtual !== criarItem) areaAnterior = areaAtual;
+  guardarAreaAnterior();
   mostrarArea(criarItem);
   document.getElementById("item-titulo").focus();
 });
@@ -289,38 +372,48 @@ document.getElementById("add-item-btn").addEventListener("click", () => {
 itemForm.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const erro = document.getElementById("item-erro");
+  const botao = itemForm.querySelector("[type=submit]");
+  if (botao.disabled) return;
+
   const titulo = document.getElementById("item-titulo").value.trim();
-  const conteudo = document.getElementById("item-conteudo").value.trim();
+  const descricao = document.getElementById("item-descricao").value.trim();
+  const link = document.getElementById("item-link").value.trim();
   if (!titulo) {
     erro.textContent = "O item precisa de um título";
     return;
   }
-
-  // tags separadas por vírgulas viram uma lista de strings
-  const tags = document.getElementById("item-tags").value
-    .split(",").map((tag) => tag.trim()).filter(Boolean);
-
-  // se houver ficheiro de imagem, o conteudo passa a ser a imagem em base64
-  const ficheiroImagem = document.getElementById("item-imagem").files[0];
-  let tipo = conteudo.startsWith("http") ? "link" : "nota";
-  let conteudoFinal = conteudo;
-  if (ficheiroImagem) {
-    tipo = "imagem";
-    conteudoFinal = await lerComoBase64(ficheiroImagem);
+  if (link && !linkValido(link)) {
+    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
+    return;
   }
 
+  const tags = lerTags(document.getElementById("item-tags").value);
+
+  const ficheiroImagem = document.getElementById("item-imagem").files[0];
+  let tipo = link ? "link" : "nota";
+  let imagem = "";
+
+  botao.disabled = true;
   try {
+    if (ficheiroImagem) {
+      tipo = "imagem";
+      imagem = await lerComoBase64(ficheiroImagem);
+    }
+
     await pedido("POST", `/boards/${boardAtual._id}/items`, {
       tipo: tipo,
       titulo: titulo,
-      conteudo: conteudoFinal,
-      link: conteudo.startsWith("http") ? conteudo : "",
+      conteudo: descricao,
+      link: link,
+      imagem: imagem,
       cor: "",
       tags: tags,
     });
     await abrirBoard(boardAtual);
   } catch (falha) {
     erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
   }
 });
 
@@ -328,7 +421,7 @@ document.getElementById("cancelar-item-btn").addEventListener("click", () => {
   mostrarArea(areaAnterior);
 });
 
-// lê um ficheiro de imagem e devolve-o como data URL (base64) para guardar em conteudo
+// lê o ficheiro da imagem e devolve-o em texto (base64)
 function lerComoBase64(ficheiro) {
   return new Promise((resolve, reject) => {
     const leitor = new FileReader();
@@ -338,7 +431,7 @@ function lerComoBase64(ficheiro) {
   });
 }
 
-// editar um item: o mesmo formulário, mas pré-preenchido e com botão apagar
+// editar um item
 const editarItem = document.getElementById("editar-item");
 const editarForm = document.getElementById("editar-item-form");
 let itemEmEdicao = null;
@@ -346,11 +439,12 @@ let itemEmEdicao = null;
 function abrirEditarItem(item) {
   itemEmEdicao = item;
   document.getElementById("editar-titulo").value = item.titulo || "";
-  document.getElementById("editar-conteudo").value = item.conteudo || "";
+  document.getElementById("editar-descricao").value = item.conteudo;
+  document.getElementById("editar-link").value = item.link;
   document.getElementById("editar-tags").value = (item.tags || []).join(", ");
-  document.getElementById("editar-imagem").value = ""; // limpa a escolha anterior
+  document.getElementById("editar-imagem").value = "";
   document.getElementById("editar-erro").textContent = "";
-  areaAnterior = areaAtual;
+  guardarAreaAnterior();
   mostrarArea(editarItem);
   document.getElementById("editar-titulo").focus();
 }
@@ -358,31 +452,52 @@ function abrirEditarItem(item) {
 editarForm.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const erro = document.getElementById("editar-erro");
+  const botao = editarForm.querySelector("[type=submit]");
+  if (botao.disabled) return;
+
   const titulo = document.getElementById("editar-titulo").value.trim();
+  const descricao = document.getElementById("editar-descricao").value.trim();
+  const link = document.getElementById("editar-link").value.trim();
   if (!titulo) {
     erro.textContent = "O item precisa de um título";
     return;
   }
-
-  const tags = document.getElementById("editar-tags").value
-    .split(",").map((tag) => tag.trim()).filter(Boolean);
-
-  // se o utilizador escolher uma imagem nova, substitui o conteudo pela imagem em base64
-  const ficheiroImagem = document.getElementById("editar-imagem").files[0];
-  let conteudoFinal = document.getElementById("editar-conteudo").value.trim();
-  if (ficheiroImagem) {
-    conteudoFinal = await lerComoBase64(ficheiroImagem);
+  if (link && !linkValido(link)) {
+    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
+    return;
   }
 
+  const tags = lerTags(document.getElementById("editar-tags").value);
+
+  const item = itemEmEdicao;
+  const ficheiroImagem = document.getElementById("editar-imagem").files[0];
+
+  let tipo = item.tipo;
+  if (tipo === "nota" && link) tipo = "link";
+  if (tipo === "link" && !link) tipo = "nota";
+
+  botao.disabled = true;
   try {
-    await pedido("PUT", `/items/${itemEmEdicao._id}`, {
+    // sem imagem nova, mantém-se a que já existia
+    let imagem = item.imagem || "";
+    if (ficheiroImagem) {
+      tipo = "imagem";
+      imagem = await lerComoBase64(ficheiroImagem);
+    }
+
+    await pedido("PUT", `/items/${item._id}`, {
+      tipo: tipo,
       titulo: titulo,
-      conteudo: conteudoFinal,
+      conteudo: descricao,
+      link: link,
+      imagem: imagem,
       tags: tags,
     });
     await abrirBoard(boardAtual);
   } catch (falha) {
     erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
   }
 });
 
@@ -399,22 +514,28 @@ document.getElementById("cancelar-editar-btn").addEventListener("click", () => {
   mostrarArea(areaAnterior);
 });
 
-// ---- tags: tudo num só sítio ----
-// o filtro do topo é um toggle: clicar numa tag filtra, clicar outra vez mostra tudo
+// filtro por tag: clicar numa tag filtra, clicar outra vez mostra tudo
 let tagAtiva = "";
 
-// desenha o toggle com todas as tags existentes na board
+// cria um botão para cada tag que existe na board, sem repetir
 function desenharFiltroTags(items) {
   const filtro = document.getElementById("tag-filter");
   filtro.innerHTML = "";
-  const tags = [...new Set(items.flatMap((item) => item.tags || []))].sort();
+
+  const tags = [];
+  for (const item of items) {
+    for (const tag of item.tags || []) {
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+  }
+  tags.sort();
 
   for (const tag of tags) {
     const botao = document.createElement("button");
     botao.className = "card-tag";
     botao.textContent = tag;
     botao.addEventListener("click", () => {
-      tagAtiva = tagAtiva === tag ? "" : tag; // toggle: clicar outra vez desliga
+      tagAtiva = tagAtiva === tag ? "" : tag;
       desenharFiltroTags(items);
       mostrarItens(items);
     });
@@ -423,19 +544,28 @@ function desenharFiltroTags(items) {
   marcarTagAtiva();
 }
 
-// pinta a tag ativa para se ver qual está ligada
+// destaca a tag escolhida
 function marcarTagAtiva() {
   for (const botao of document.getElementById("tag-filter").children) {
     botao.classList.toggle("ativa", botao.textContent === tagAtiva);
   }
 }
 
-// mostra só os itens com a tag ativa (sem filtro, mostra todos)
+// mostra só os itens com a tag ativa e com o texto pesquisado (sem filtros, mostra todos)
 function mostrarItens(items) {
   grid.innerHTML = "";
-  const visiveis = tagAtiva ? items.filter((item) => (item.tags || []).includes(tagAtiva)) : items;
-  for (const item of visiveis) grid.append(criarCartaoItem(item));
+  const texto = pesquisa.value.trim().toLowerCase();
+
+  for (const item of items) {
+    const tags = item.tags || [];
+    if (tagAtiva && !tags.includes(tagAtiva)) continue;
+
+    const textoItem = item.titulo + " " + item.conteudo + " " + item.link + " " + tags.join(" ");
+    if (textoItem.toLowerCase().includes(texto)) grid.append(criarCartaoItem(item));
+  }
 }
+
+pesquisa.addEventListener("input", () => mostrarItens(itemsAtuais));
 
 document.getElementById("criar-board-btn").addEventListener("click", abrirCriarBoard);
 document.getElementById("add-board-btn").addEventListener("click", abrirCriarBoard);

@@ -20,7 +20,7 @@
       <div class="topbar-actions">
         <div class="tag-filter" id="tag-filter"></div>
         <div class="search">
-          <input type="search" placeholder="Search">
+          <input type="search" id="pesquisa" placeholder="Search">
         </div>
         <button class="avatar" id="conta-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -62,7 +62,7 @@
 
     <div class="estado" id="board-vazia" hidden>
       <p>Esta board ainda está vazia</p>
-      <p class="estado-dica">Em breve vais poder adicionar:</p>
+      <p class="estado-dica">Podes adicionar os seguintes anexos clicando no '+' no canto inferior direito.</p>
       <ul class="sugestoes">
         <li>Notas</li>
         <li>Imagens</li>
@@ -80,8 +80,12 @@
           <input type="text" id="item-titulo" placeholder="Ex.: Website inspirador">
         </div>
         <div class="field">
-          <label for="item-conteudo">Link ou conteúdo</label>
-          <input type="text" id="item-conteudo" placeholder="https://...">
+          <label for="item-descricao">Descrição (opcional)</label>
+          <textarea id="item-descricao" rows="3" placeholder="Escreve aqui o texto"></textarea>
+        </div>
+        <div class="field">
+          <label for="item-link">Link (opcional)</label>
+          <input type="text" id="item-link" placeholder="https://...">
         </div>
         <div class="field">
           <label for="item-imagem">Imagem (opcional)</label>
@@ -105,8 +109,12 @@
           <input type="text" id="editar-titulo">
         </div>
         <div class="field">
-          <label for="editar-conteudo">Link ou conteúdo</label>
-          <input type="text" id="editar-conteudo">
+          <label for="editar-descricao">Descrição (opcional)</label>
+          <textarea id="editar-descricao" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="editar-link">Link (opcional)</label>
+          <input type="text" id="editar-link" placeholder="https://...">
         </div>
         <div class="field">
           <label for="editar-imagem">Imagem (opcional)</label>
@@ -171,6 +179,19 @@
     <p class="footer-text"><a href="#" id="voltar-login-btn">← Voltar ao login</a></p>
   </div>
 </div>
+
+  <!-- item aberto: aparece por cima da board -->
+  <dialog class="item-aberto" id="item-aberto">
+    <h1 id="aberto-titulo"></h1>
+    <img id="aberto-imagem" alt="">
+    <p id="aberto-descricao"></p>
+    <a class="card-link" id="aberto-link" target="_blank" rel="noopener"></a>
+    <div class="card-tags" id="aberto-tags"></div>
+    <div class="item-aberto-botoes">
+      <button class="botao-cancelar" id="aberto-editar-btn">Editar</button>
+      <button class="botao-cancelar" id="aberto-fechar-btn">Fechar</button>
+    </div>
+  </dialog>
 
   <script src="main.js"></script>
 </body>

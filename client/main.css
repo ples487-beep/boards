@@ -67,6 +67,7 @@ body {
 }
 
 .field input,
+.field textarea,
 .login-submit {
   padding: 14px;
   border: none;
@@ -76,6 +77,11 @@ body {
   background-color: #ffffff;
   color: #111111;
   width: 100%;
+}
+
+.field textarea {
+  font-family: inherit;
+  resize: vertical;
 }
 
 .login-submit {
@@ -259,6 +265,11 @@ body {
   flex-direction: column;
   gap: 6px;
   position: relative;
+  cursor: pointer;
+}
+
+.grid .card:hover {
+  background: #242428;
 }
 
 /*editar card */
@@ -282,12 +293,70 @@ body {
   font-size: 0.95rem;
 }
 
+/* só as primeiras 4 linhas; o resto vê-se ao abrir o item */
 .grid .card p {
   font-size: 0.8rem;
   color: #9a9a9a;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 
-/* cartões dos items: cada tipo tem o seu aspecto */
+/* item aberto por cima da board */
+.item-aberto {
+  margin: auto;
+  width: min(560px, 90vw);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 32px 32px 0;
+  border: none;
+  border-radius: 16px;
+  background: #1c1c1f;
+  color: #ededed;
+  color-scheme: dark;
+}
+
+.item-aberto::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.item-aberto[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.item-aberto h1 {
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+.item-aberto > img {
+  max-width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.item-aberto p {
+  color: #c4c4c4;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* ficam sempre visíveis, mesmo com textos longos */
+.item-aberto-botoes {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0;
+  background: #1c1c1f;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+}
 
 .card img {
   width: 100%;
@@ -308,8 +377,7 @@ body {
   text-decoration: underline;
 }
 
-/* filtros de tags no topo: toggle horizontal ao lado do search */
-/* filtros de tags no topo: as mesmas pills dos cartões; a ativa fica preenchida a branco */
+/* filtro por tag */
 .tag-filter {
   display: flex;
   flex-direction: row;
@@ -318,8 +386,6 @@ body {
   align-items: center;
 }
 
-/* filtro desativado: com outline; ativado: com fundo, sem outline */
-/* os filtros são <button>, que o navegador pinta de branco por defeito; tiramos esse fundo */
 .tag-filter .card-tag {
   cursor: pointer;
   background: transparent;
@@ -334,7 +400,7 @@ body {
   outline: none;
 }
 
-/* tags dos cartões: só informação, já não são clicáveis */
+/* tags dos cartões */
 .card-tags {
   display: flex;
   flex-direction: row;
@@ -348,17 +414,6 @@ body {
   border: 1px solid #333;
   border-radius: 999px;
   padding: 1px 8px;
-}
-
-/* seletor de cor */
-#item-cor {
-  width: 100%;
-  height: 40px;
-  padding: 2px;
-  border: 1px solid #333;
-  border-radius: 10px;
-  background: transparent;
-  cursor: pointer;
 }
 
 /* botao + */
@@ -384,7 +439,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
+  overflow-y: auto;
   gap: 12px;
   padding: 0 16px 80px;
   text-align: center;
