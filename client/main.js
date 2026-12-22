@@ -197,6 +197,11 @@ function criarCartaoItem(item) {
   const card = document.createElement("div");
   card.className = "card";
 
+  // clicar no cartão abre o item (exceto no link e no botão de editar)
+  card.addEventListener("click", (evento) => {
+    if (!evento.target.closest("a, button")) abrirItem(item);
+  });
+
   // botão de editar no canto superior direito
   const editar = document.createElement("button");
   editar.className = "card-editar";
@@ -218,10 +223,9 @@ function criarCartaoItem(item) {
     card.append(conteudo);
   }
 
-  // imagem: mostra a que foi escolhida no computador ou, se não houver, a do link
-  if (item.imagem || (item.tipo === "imagem" && item.link)) {
+  if (imagemDoItem(item)) {
     const imagem = document.createElement("img");
-    imagem.src = item.imagem || item.link;
+    imagem.src = imagemDoItem(item);
     imagem.alt = item.titulo;
     card.append(imagem);
   }
@@ -241,17 +245,68 @@ function criarCartaoItem(item) {
   if ((item.tags || []).length) {
     const linhaTags = document.createElement("div");
     linhaTags.className = "card-tags";
-    for (const tag of item.tags) {
-      const etiqueta = document.createElement("span");
-      etiqueta.className = "card-tag";
-      etiqueta.textContent = tag;
-      linhaTags.append(etiqueta);
-    }
+    mostrarTags(linhaTags, item.tags);
     card.append(linhaTags);
   }
 
   return card;
 }
+
+// a imagem escolhida no computador ou, se não houver, a do link
+function imagemDoItem(item) {
+  return item.imagem || (item.tipo === "imagem" ? item.link : "");
+}
+
+function mostrarTags(elemento, tags) {
+  elemento.innerHTML = "";
+  for (const tag of tags) {
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "card-tag";
+    etiqueta.textContent = tag;
+    elemento.append(etiqueta);
+  }
+}
+
+// abre o item por cima da board, com tudo o que tem lá dentro
+const itemAberto = document.getElementById("item-aberto");
+let itemVisivel = null;
+
+function abrirItem(item) {
+  itemVisivel = item;
+  document.getElementById("aberto-titulo").textContent = item.titulo;
+
+  const imagem = document.getElementById("aberto-imagem");
+  imagem.hidden = !imagemDoItem(item);
+  imagem.src = imagemDoItem(item);
+
+  const descricao = document.getElementById("aberto-descricao");
+  descricao.hidden = !item.conteudo;
+  descricao.textContent = item.conteudo;
+
+  const ligacao = document.getElementById("aberto-link");
+  ligacao.hidden = !item.link;
+  ligacao.href = item.link;
+  ligacao.textContent = item.link;
+
+  mostrarTags(document.getElementById("aberto-tags"), item.tags || []);
+  itemAberto.showModal();
+  itemAberto.scrollTop = 0;
+}
+
+document.getElementById("aberto-fechar-btn").addEventListener("click", () => itemAberto.close());
+
+document.getElementById("aberto-editar-btn").addEventListener("click", () => {
+  itemAberto.close();
+  abrirEditarItem(itemVisivel);
+});
+
+// clicar no fundo escuro, fora da janela, também fecha
+itemAberto.addEventListener("mousedown", (evento) => {
+  const caixa = itemAberto.getBoundingClientRect();
+  const dentro = evento.clientX >= caixa.left && evento.clientX <= caixa.right
+    && evento.clientY >= caixa.top && evento.clientY <= caixa.bottom;
+  if (!dentro) itemAberto.close();
+});
 
 // guarda a área para onde o Cancelar volta (nunca outro formulário)
 function guardarAreaAnterior() {
