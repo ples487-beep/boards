@@ -1,16 +1,16 @@
-import http from "node:http";
-import crypto from "node:crypto";
-import {
+const http = require("http");
+const crypto = require("crypto");
+const {
   client,
-  criarUtilizador, verificarLogin,
+  criarUtilizador, procurarUtilizador, verificarLogin,
   criarBoard, getBoards, getBoard, apagarBoard,
   criarItem, getItems, getItem, atualizarItem, apagarItem,
-} from "./database.js";
+} = require("./database.js");
 
 const PORT = 3000;
 
-// token -> id do utilizador (ao reiniciar o servidor é preciso voltar a fazer login)
-const sessoes = new Map();
+// quem tem login feito: { token, utilizadorId } (perde-se ao reiniciar o servidor)
+const sessoes = [];
 
 const server = http.createServer(async (req, res) => {
   console.log(`Pedido recebido: ${req.method} ${req.url}`);
@@ -30,69 +30,76 @@ const server = http.createServer(async (req, res) => {
 
 async function responder(req) {
   const url = new URL(req.url, "http://localhost");
-  const [, recurso, id, subRecurso] = url.pathname.split("/");
+
+  // "/boards/123/items" fica ["", "boards", "123", "items"]
+  const partes = url.pathname.split("/");
+  const id = partes[2];
 
   // por exemplo: "GET /boards/:id/items"
-  let rota = `${req.method} /${recurso}`;
+  let rota = req.method + " /" + partes[1];
   if (id) rota += "/:id";
-  if (subRecurso) rota += `/${subRecurso}`;
+  if (partes[3]) rota += "/" + partes[3];
 
   // rotas públicas
-  switch (rota) {
-    case "GET /":
-      return { mensagem: "Ola do servidor Boards!" };
+  if (rota === "GET /") {
+    return { mensagem: "Ola do servidor Boards!" };
+  }
 
-    case "POST /registo": {
-      const { nome, email, password } = await lerDados(req);
-      if (!nome || !email || !password) throw criarErro(400, "Nome, email e password são obrigatórios");
+  if (rota === "POST /registo") {
+    const { nome, email, password } = await lerDados(req);
+    if (!nome || !email || !password) throw criarErro(400, "Nome, email e password são obrigatórios");
+    if (await procurarUtilizador(String(email))) throw criarErro(409, "Já existe uma conta com esse email");
 
-      await criarUtilizador(String(nome), String(email), String(password));
-      return await iniciarSessao(email, password);
-    }
+    await criarUtilizador(String(nome), String(email), String(password));
+    return await iniciarSessao(email, password);
+  }
 
-    case "POST /login": {
-      const { email, password } = await lerDados(req);
-      return await iniciarSessao(email, password);
-    }
+  if (rota === "POST /login") {
+    const { email, password } = await lerDados(req);
+    return await iniciarSessao(email, password);
   }
 
   // a partir daqui é preciso ter login feito
-  const utilizadorId = sessoes.get(req.headers.authorization);
-  if (!utilizadorId) throw criarErro(401, "É preciso fazer login");
+  const sessao = sessoes.find((sessao) => sessao.token === req.headers.authorization);
+  if (!sessao) throw criarErro(401, "É preciso fazer login");
+  const utilizadorId = sessao.utilizadorId;
 
-  switch (rota) {
-    case "GET /boards":
-      return await getBoards(utilizadorId);
+  if (rota === "GET /boards") {
+    return await getBoards(utilizadorId);
+  }
 
-    case "POST /boards": {
-      const boardId = await criarBoard(utilizadorId, await lerDados(req));
-      return await getBoard(boardId, utilizadorId);
-    }
+  if (rota === "POST /boards") {
+    const boardId = await criarBoard(utilizadorId, await lerDados(req));
+    return await getBoard(boardId, utilizadorId);
+  }
 
-    case "DELETE /boards/:id":
-      await verificarBoard(id, utilizadorId);
-      await apagarBoard(id);
-      return { mensagem: "Board apagada" };
+  if (rota === "DELETE /boards/:id") {
+    await verificarBoard(id, utilizadorId);
+    await apagarBoard(id);
+    return { mensagem: "Board apagada" };
+  }
 
-    case "GET /boards/:id/items":
-      await verificarBoard(id, utilizadorId);
-      return await getItems(id, url.searchParams.get("tag"), url.searchParams.get("procura"));
+  if (rota === "GET /boards/:id/items") {
+    await verificarBoard(id, utilizadorId);
+    return await getItems(id, url.searchParams.get("tag"), url.searchParams.get("procura"));
+  }
 
-    case "POST /boards/:id/items": {
-      await verificarBoard(id, utilizadorId);
-      const itemId = await criarItem(id, await lerDados(req));
-      return await getItem(itemId);
-    }
+  if (rota === "POST /boards/:id/items") {
+    await verificarBoard(id, utilizadorId);
+    const itemId = await criarItem(id, await lerDados(req));
+    return await getItem(itemId);
+  }
 
-    case "PUT /items/:id":
-      await verificarItem(id, utilizadorId);
-      await atualizarItem(id, await lerDados(req));
-      return await getItem(id);
+  if (rota === "PUT /items/:id") {
+    await verificarItem(id, utilizadorId);
+    await atualizarItem(id, await lerDados(req));
+    return await getItem(id);
+  }
 
-    case "DELETE /items/:id":
-      await verificarItem(id, utilizadorId);
-      await apagarItem(id);
-      return { mensagem: "Item apagado" };
+  if (rota === "DELETE /items/:id") {
+    await verificarItem(id, utilizadorId);
+    await apagarItem(id);
+    return { mensagem: "Item apagado" };
   }
 
   throw criarErro(404, "A rota não existe");
@@ -103,7 +110,7 @@ async function iniciarSessao(email, password) {
   if (!utilizador) throw criarErro(401, "Email ou password errados");
 
   const token = crypto.randomBytes(32).toString("hex");
-  sessoes.set(token, utilizador._id);
+  sessoes.push({ token: token, utilizadorId: utilizador._id });
 
   return { token: token, utilizador: utilizador };
 }
@@ -143,7 +150,6 @@ function criarErro(estado, mensagem) {
 
 function tratarErro(res, erro) {
   if (erro.estado) return enviar(res, erro.estado, { erro: erro.message });
-  if (erro.code === 11000) return enviar(res, 409, { erro: "Já existe uma conta com esse email" });
 
   // 121 = recusado pela validação do MongoDB, SyntaxError = JSON mal escrito, BSONError = id inválido
   if (erro.code === 121 || erro.name === "SyntaxError" || erro.name === "BSONError") {

@@ -1,15 +1,15 @@
-import crypto from "node:crypto";
-import { MongoClient, ObjectId } from "mongodb";
+const crypto = require("crypto");
+const { MongoClient, ObjectId } = require("mongodb");
 
-export const client = new MongoClient("mongodb://localhost:6000");
-export const db = client.db("projeto_boards");
+const client = new MongoClient("mongodb://localhost:6000");
+const db = client.db("projeto_boards");
 
-export const utilizadores = db.collection("utilizador");
-export const boards = db.collection("boards");
-export const items = db.collection("items");
+const utilizadores = db.collection("utilizador");
+const boards = db.collection("boards");
+const items = db.collection("items");
 
 // Utilizadores
-export async function criarUtilizador(nome, email, password) {
+async function criarUtilizador(nome, email, password) {
   if (!nome || !email || !password) {
     throw new Error("Nome, email e password são obrigatórios");
   }
@@ -24,8 +24,12 @@ export async function criarUtilizador(nome, email, password) {
   return resultado.insertedId;
 }
 
-export async function verificarLogin(email, password) {
-  const utilizador = await utilizadores.findOne({ email: email.trim().toLowerCase() });
+async function procurarUtilizador(email) {
+  return await utilizadores.findOne({ email: email.trim().toLowerCase() });
+}
+
+async function verificarLogin(email, password) {
+  const utilizador = await procurarUtilizador(email);
   if (!utilizador) return null;
 
   const [salt, hash] = utilizador.password.split(":");
@@ -34,12 +38,14 @@ export async function verificarLogin(email, password) {
   return { _id: utilizador._id, nome: utilizador.nome, email: utilizador.email };
 }
 
+// transforma a password num código que não dá para reverter, para nunca guardar a original
+// o salt é um texto aleatório, diferente em cada conta
 function gerarHash(password, salt) {
   return crypto.scryptSync(password, salt, 64).toString("hex");
 }
 
 // Boards
-export async function criarBoard(utilizadorId, dados) {
+async function criarBoard(utilizadorId, dados) {
   const dono = await utilizadores.findOne({ _id: new ObjectId(utilizadorId) });
   if (!dono) throw new Error("O utilizador não existe");
 
@@ -54,23 +60,23 @@ export async function criarBoard(utilizadorId, dados) {
   return resultado.insertedId;
 }
 
-export async function getBoards(utilizadorId) {
+async function getBoards(utilizadorId) {
   return await boards.find({ utilizadorId: new ObjectId(utilizadorId) }).toArray();
 }
 
 // só devolve a board se pertencer a esse utilizador
-export async function getBoard(boardId, utilizadorId) {
+async function getBoard(boardId, utilizadorId) {
   return await boards.findOne({ _id: new ObjectId(boardId), utilizadorId: new ObjectId(utilizadorId) });
 }
 
-export async function apagarBoard(boardId) {
+async function apagarBoard(boardId) {
   // os items não podem ficar sem board
   await items.deleteMany({ boardId: new ObjectId(boardId) });
   await boards.deleteOne({ _id: new ObjectId(boardId) });
 }
 
 // Items
-export async function criarItem(boardId, dados) {
+async function criarItem(boardId, dados) {
   const board = await boards.findOne({ _id: new ObjectId(boardId) });
   if (!board) throw new Error("A board não existe");
 
@@ -93,34 +99,43 @@ export async function criarItem(boardId, dados) {
 }
 
 // a tag e a procura são opcionais e podem ser usadas em conjunto
-export async function getItems(boardId, tag, procura) {
-  const filtro = { boardId: new ObjectId(boardId) };
-  if (tag) filtro.tags = tag;
+async function getItems(boardId, tag, procura) {
+  let lista = await items.find({ boardId: new ObjectId(boardId) }).sort({ ordem: 1 }).toArray();
+
+  if (tag) lista = lista.filter((item) => item.tags.includes(tag));
 
   if (procura) {
-    // impede que caracteres como "." ou "(" sejam lidos como parte da expressão regular
-    const texto = new RegExp(procura.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    filtro.$or = [{ titulo: texto }, { conteudo: texto }, { tags: texto }];
+    lista = lista.filter((item) => {
+      const texto = item.titulo + " " + item.conteudo + " " + item.tags.join(" ");
+      return texto.toLowerCase().includes(procura.toLowerCase());
+    });
   }
 
-  return await items.find(filtro).sort({ ordem: 1 }).toArray();
+  return lista;
 }
 
-export async function getItem(itemId) {
+async function getItem(itemId) {
   return await items.findOne({ _id: new ObjectId(itemId) });
 }
 
-export async function atualizarItem(itemId, dados) {
+async function atualizarItem(itemId, dados) {
   const editaveis = ["tipo", "titulo", "conteudo", "link", "imagem", "cor", "tamanho", "ordem", "tags"];
   const campos = {};
 
   for (const campo of editaveis) {
-    if (campo in dados) campos[campo] = dados[campo];
+    if (dados[campo] !== undefined) campos[campo] = dados[campo];
   }
 
   await items.updateOne({ _id: new ObjectId(itemId) }, { $set: campos });
 }
 
-export async function apagarItem(itemId) {
+async function apagarItem(itemId) {
   await items.deleteOne({ _id: new ObjectId(itemId) });
 }
+
+module.exports = {
+  client, db, utilizadores, boards, items,
+  criarUtilizador, procurarUtilizador, verificarLogin,
+  criarBoard, getBoards, getBoard, apagarBoard,
+  criarItem, getItems, getItem, atualizarItem, apagarItem,
+};

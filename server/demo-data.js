@@ -1,6 +1,6 @@
 // cria as coleções e insere os dados de exemplo (pode ser executado várias vezes)
 
-import { client, db, utilizadores, boards, items, criarUtilizador, criarBoard, criarItem } from "./database.js";
+const { client, db, utilizadores, boards, items, criarUtilizador, criarBoard, criarItem } = require("./database.js");
 
 const utilizadorSchema = {
   bsonType: "object",
@@ -69,10 +69,8 @@ const demoBoards = [
 async function criarColecao(nome, schema) {
   const existentes = await db.listCollections({ name: nome }).toArray();
 
-  // se a coleção já existir, só atualiza a validação e mantém os dados
-  if (existentes.length > 0) {
-    await db.command({ collMod: nome, validator: { $jsonSchema: schema } });
-  } else {
+  // se a coleção já existir, fica como está
+  if (existentes.length === 0) {
     await db.createCollection(nome, { validator: { $jsonSchema: schema } });
   }
 }
@@ -81,10 +79,6 @@ async function criarColecoes() {
   await criarColecao("utilizador", utilizadorSchema);
   await criarColecao("boards", boardsSchema);
   await criarColecao("items", itemsSchema);
-
-  await utilizadores.createIndex({ email: 1 }, { unique: true });
-  await boards.createIndex({ utilizadorId: 1 });
-  await items.createIndex({ boardId: 1, ordem: 1 });
 }
 
 // só insere o que ainda não existe
