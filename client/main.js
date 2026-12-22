@@ -192,15 +192,13 @@ async function abrirBoard(board) {
   mostrarArea(grid);
 }
 
-// desenha um cartão para cada item; o tipo diz como é desenhado
+// cria o cartão de um item
 function criarCartaoItem(item) {
   const card = document.createElement("div");
   card.className = "card";
 
-  // clicar no cartão abre o item (exceto no link e no botão de editar)
-  card.addEventListener("click", (evento) => {
-    if (!evento.target.closest("a, button")) abrirItem(item);
-  });
+  // o stopPropagation, mais abaixo, evita que o link e o botão de editar também abram o item
+  card.addEventListener("click", () => abrirItem(item));
 
   // botão de editar no canto superior direito
   const editar = document.createElement("button");
@@ -209,14 +207,16 @@ function criarCartaoItem(item) {
   icone.src = "icon/edit_icon.svg";
   icone.alt = "Editar";
   editar.append(icone);
-  editar.addEventListener("click", () => abrirEditarItem(item));
+  editar.addEventListener("click", (evento) => {
+    evento.stopPropagation();
+    abrirEditarItem(item);
+  });
   card.append(editar);
 
   const titulo = document.createElement("h2");
   titulo.textContent = item.titulo;
   card.append(titulo);
 
-  // descrição: só texto simples, sem barras verticais
   if (item.conteudo) {
     const conteudo = document.createElement("p");
     conteudo.textContent = item.conteudo;
@@ -230,7 +230,6 @@ function criarCartaoItem(item) {
     card.append(imagem);
   }
 
-  // link, música e artigo: só o link, sem preview
   if (item.link) {
     const ligacao = document.createElement("a");
     ligacao.className = "card-link";
@@ -238,10 +237,10 @@ function criarCartaoItem(item) {
     ligacao.target = "_blank";
     ligacao.rel = "noopener";
     ligacao.textContent = item.link;
+    ligacao.addEventListener("click", (evento) => evento.stopPropagation());
     card.append(ligacao);
   }
 
-  // etiquetas pequenas por baixo do cartão, lado a lado
   if ((item.tags || []).length) {
     const linhaTags = document.createElement("div");
     linhaTags.className = "card-tags";
@@ -300,14 +299,6 @@ document.getElementById("aberto-editar-btn").addEventListener("click", () => {
   abrirEditarItem(itemVisivel);
 });
 
-// clicar no fundo escuro, fora da janela, também fecha
-itemAberto.addEventListener("mousedown", (evento) => {
-  const caixa = itemAberto.getBoundingClientRect();
-  const dentro = evento.clientX >= caixa.left && evento.clientX <= caixa.right
-    && evento.clientY >= caixa.top && evento.clientY <= caixa.bottom;
-  if (!dentro) itemAberto.close();
-});
-
 // guarda a área para onde o Cancelar volta (nunca outro formulário)
 function guardarAreaAnterior() {
   if (![criarBoard, criarItem, editarItem].includes(areaAtual)) areaAnterior = areaAtual;
@@ -349,17 +340,28 @@ boardForm.addEventListener("submit", async (evento) => {
   }
 });
 
-// só aceita endereços http e https
+// só aceita endereços http e https, sem espaços
 function linkValido(link) {
-  return /^https?:\/\/\S+$/i.test(link) && URL.canParse(link);
+  if (link === "http://" || link === "https://" || link.includes(" ")) return false;
+  return link.startsWith("http://") || link.startsWith("https://");
 }
 
-// o botão "+" abre um formulário igual ao de nova board, mas para itens
+// "web, ideias" passa a ["web", "ideias"]
+function lerTags(texto) {
+  const tags = [];
+  for (const parte of texto.split(",")) {
+    const tag = parte.trim();
+    if (tag) tags.push(tag);
+  }
+  return tags;
+}
+
+// o botão "+" abre o formulário de novo item
 const criarItem = document.getElementById("criar-item");
 const itemForm = document.getElementById("item-form");
 
 document.getElementById("add-item-btn").addEventListener("click", () => {
-  if (!boardAtual) return; // sem board aberta não há onde meter o item
+  if (!boardAtual) return;
   itemForm.reset();
   document.getElementById("item-erro").textContent = "";
   guardarAreaAnterior();
@@ -385,11 +387,8 @@ itemForm.addEventListener("submit", async (evento) => {
     return;
   }
 
-  // tags separadas por vírgulas viram uma lista de strings
-  const tags = document.getElementById("item-tags").value
-    .split(",").map((tag) => tag.trim()).filter(Boolean);
+  const tags = lerTags(document.getElementById("item-tags").value);
 
-  // o ficheiro de imagem é guardado em texto (base64)
   const ficheiroImagem = document.getElementById("item-imagem").files[0];
   let tipo = link ? "link" : "nota";
   let imagem = "";
@@ -422,7 +421,7 @@ document.getElementById("cancelar-item-btn").addEventListener("click", () => {
   mostrarArea(areaAnterior);
 });
 
-// lê um ficheiro de imagem e devolve-o como data URL (base64) para guardar no item
+// lê o ficheiro da imagem e devolve-o em texto (base64)
 function lerComoBase64(ficheiro) {
   return new Promise((resolve, reject) => {
     const leitor = new FileReader();
@@ -432,7 +431,7 @@ function lerComoBase64(ficheiro) {
   });
 }
 
-// editar um item: o mesmo formulário, mas pré-preenchido e com botão apagar
+// editar um item
 const editarItem = document.getElementById("editar-item");
 const editarForm = document.getElementById("editar-item-form");
 let itemEmEdicao = null;
@@ -443,7 +442,7 @@ function abrirEditarItem(item) {
   document.getElementById("editar-descricao").value = item.conteudo;
   document.getElementById("editar-link").value = item.link;
   document.getElementById("editar-tags").value = (item.tags || []).join(", ");
-  document.getElementById("editar-imagem").value = ""; // limpa a escolha anterior
+  document.getElementById("editar-imagem").value = "";
   document.getElementById("editar-erro").textContent = "";
   guardarAreaAnterior();
   mostrarArea(editarItem);
@@ -468,8 +467,7 @@ editarForm.addEventListener("submit", async (evento) => {
     return;
   }
 
-  const tags = document.getElementById("editar-tags").value
-    .split(",").map((tag) => tag.trim()).filter(Boolean);
+  const tags = lerTags(document.getElementById("editar-tags").value);
 
   const item = itemEmEdicao;
   const ficheiroImagem = document.getElementById("editar-imagem").files[0];
@@ -516,22 +514,28 @@ document.getElementById("cancelar-editar-btn").addEventListener("click", () => {
   mostrarArea(areaAnterior);
 });
 
-// ---- tags: tudo num só sítio ----
-// o filtro do topo é um toggle: clicar numa tag filtra, clicar outra vez mostra tudo
+// filtro por tag: clicar numa tag filtra, clicar outra vez mostra tudo
 let tagAtiva = "";
 
-// desenha o toggle com todas as tags existentes na board
+// cria um botão para cada tag que existe na board, sem repetir
 function desenharFiltroTags(items) {
   const filtro = document.getElementById("tag-filter");
   filtro.innerHTML = "";
-  const tags = [...new Set(items.flatMap((item) => item.tags || []))].sort();
+
+  const tags = [];
+  for (const item of items) {
+    for (const tag of item.tags || []) {
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+  }
+  tags.sort();
 
   for (const tag of tags) {
     const botao = document.createElement("button");
     botao.className = "card-tag";
     botao.textContent = tag;
     botao.addEventListener("click", () => {
-      tagAtiva = tagAtiva === tag ? "" : tag; // toggle: clicar outra vez desliga
+      tagAtiva = tagAtiva === tag ? "" : tag;
       desenharFiltroTags(items);
       mostrarItens(items);
     });
@@ -540,7 +544,7 @@ function desenharFiltroTags(items) {
   marcarTagAtiva();
 }
 
-// pinta a tag ativa para se ver qual está ligada
+// destaca a tag escolhida
 function marcarTagAtiva() {
   for (const botao of document.getElementById("tag-filter").children) {
     botao.classList.toggle("ativa", botao.textContent === tagAtiva);
@@ -556,8 +560,8 @@ function mostrarItens(items) {
     const tags = item.tags || [];
     if (tagAtiva && !tags.includes(tagAtiva)) continue;
 
-    const pesquisavel = [item.titulo, item.conteudo, item.link, ...tags].join(" ").toLowerCase();
-    if (pesquisavel.includes(texto)) grid.append(criarCartaoItem(item));
+    const textoItem = item.titulo + " " + item.conteudo + " " + item.link + " " + tags.join(" ");
+    if (textoItem.toLowerCase().includes(texto)) grid.append(criarCartaoItem(item));
   }
 }
 
