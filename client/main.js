@@ -176,6 +176,11 @@ async function abrirBoard(board) {
   mostrarListaBoards();
 
   const items = await pedido("GET", `/boards/${board._id}/items`);
+  // items antigos: o link estava repetido no conteudo, que agora é a descrição
+  for (const item of items) {
+    if (item.conteudo === item.link) item.conteudo = "";
+  }
+
   itemsAtuais = items;
   tagAtiva = "";
   pesquisa.value = "";
@@ -210,8 +215,8 @@ function criarCartaoItem(item) {
   titulo.textContent = item.titulo;
   card.append(titulo);
 
-  // nota: só texto simples, sem barras verticais
-  if (item.tipo === "nota") {
+  // descrição: só texto simples, sem barras verticais
+  if (item.conteudo && !temImagemGuardada(item)) {
     const conteudo = document.createElement("p");
     conteudo.textContent = item.conteudo;
     card.append(conteudo);
@@ -232,7 +237,7 @@ function criarCartaoItem(item) {
     ligacao.href = item.link;
     ligacao.target = "_blank";
     ligacao.rel = "noopener";
-    ligacao.textContent = temImagemGuardada(item) ? item.link : item.conteudo || item.link;
+    ligacao.textContent = item.link;
     card.append(ligacao);
   }
 
@@ -293,6 +298,11 @@ boardForm.addEventListener("submit", async (evento) => {
   }
 });
 
+// só aceita endereços http e https
+function linkValido(link) {
+  return /^https?:\/\/\S+$/i.test(link) && URL.canParse(link);
+}
+
 // o botão "+" abre um formulário igual ao de nova board, mas para itens
 const criarItem = document.getElementById("criar-item");
 const itemForm = document.getElementById("item-form");
@@ -313,9 +323,14 @@ itemForm.addEventListener("submit", async (evento) => {
   if (botao.disabled) return;
 
   const titulo = document.getElementById("item-titulo").value.trim();
-  const conteudo = document.getElementById("item-conteudo").value.trim();
+  const descricao = document.getElementById("item-descricao").value.trim();
+  const link = document.getElementById("item-link").value.trim();
   if (!titulo) {
     erro.textContent = "O item precisa de um título";
+    return;
+  }
+  if (link && !linkValido(link)) {
+    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
     return;
   }
 
@@ -325,21 +340,21 @@ itemForm.addEventListener("submit", async (evento) => {
 
   // se houver ficheiro de imagem, o conteudo passa a ser a imagem em base64
   const ficheiroImagem = document.getElementById("item-imagem").files[0];
-  let tipo = conteudo.startsWith("http") ? "link" : "nota";
-  let conteudoFinal = conteudo;
+  let tipo = link ? "link" : "nota";
+  let conteudo = descricao;
 
   botao.disabled = true;
   try {
     if (ficheiroImagem) {
       tipo = "imagem";
-      conteudoFinal = await lerComoBase64(ficheiroImagem);
+      conteudo = await lerComoBase64(ficheiroImagem);
     }
 
     await pedido("POST", `/boards/${boardAtual._id}/items`, {
       tipo: tipo,
       titulo: titulo,
-      conteudo: conteudoFinal,
-      link: conteudo.startsWith("http") ? conteudo : "",
+      conteudo: conteudo,
+      link: link,
       cor: "",
       tags: tags,
     });
@@ -373,7 +388,8 @@ let itemEmEdicao = null;
 function abrirEditarItem(item) {
   itemEmEdicao = item;
   document.getElementById("editar-titulo").value = item.titulo || "";
-  document.getElementById("editar-conteudo").value = temImagemGuardada(item) ? item.link : item.conteudo;
+  document.getElementById("editar-descricao").value = temImagemGuardada(item) ? "" : item.conteudo;
+  document.getElementById("editar-link").value = item.link;
   document.getElementById("editar-tags").value = (item.tags || []).join(", ");
   document.getElementById("editar-imagem").value = ""; // limpa a escolha anterior
   document.getElementById("editar-erro").textContent = "";
@@ -389,8 +405,14 @@ editarForm.addEventListener("submit", async (evento) => {
   if (botao.disabled) return;
 
   const titulo = document.getElementById("editar-titulo").value.trim();
+  const descricao = document.getElementById("editar-descricao").value.trim();
+  const link = document.getElementById("editar-link").value.trim();
   if (!titulo) {
     erro.textContent = "O item precisa de um título";
+    return;
+  }
+  if (link && !linkValido(link)) {
+    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
     return;
   }
 
@@ -398,13 +420,7 @@ editarForm.addEventListener("submit", async (evento) => {
     .split(",").map((tag) => tag.trim()).filter(Boolean);
 
   const item = itemEmEdicao;
-  const conteudo = document.getElementById("editar-conteudo").value.trim();
   const ficheiroImagem = document.getElementById("editar-imagem").files[0];
-
-  // o link acompanha o que foi escrito; se era um texto à parte, o link mantém-se
-  let link = item.link;
-  if (conteudo.startsWith("http")) link = conteudo;
-  else if (temImagemGuardada(item) || item.link === item.conteudo) link = "";
 
   let tipo = item.tipo;
   if (tipo === "nota" && link) tipo = "link";
@@ -413,16 +429,16 @@ editarForm.addEventListener("submit", async (evento) => {
   botao.disabled = true;
   try {
     // uma imagem nova substitui o conteudo; sem imagem nova, mantém-se a que já existia
-    let conteudoFinal = temImagemGuardada(item) ? item.conteudo : conteudo;
+    let conteudo = temImagemGuardada(item) ? item.conteudo : descricao;
     if (ficheiroImagem) {
       tipo = "imagem";
-      conteudoFinal = await lerComoBase64(ficheiroImagem);
+      conteudo = await lerComoBase64(ficheiroImagem);
     }
 
     await pedido("PUT", `/items/${item._id}`, {
       tipo: tipo,
       titulo: titulo,
-      conteudo: conteudoFinal,
+      conteudo: conteudo,
       link: link,
       tags: tags,
     });
