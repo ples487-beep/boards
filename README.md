@@ -128,6 +128,5 @@ pnpm client
 | Servidor e rotas da API | Cartões criados a partir dos dados |
 | Registo de conta, login e sessão no cliente | Adicionar, editar e apagar items |
 | Alojamento no servidor do DEI | Imagens nos items |
-| Pesquisa e correções nos items | Tags e filtro por tag |
-| Campos de descrição e link, e abrir um item | README |
-| README | |
+| Campos de descrição e link, e abrir um item | Tags e filtro por tag |
+| README | README |
