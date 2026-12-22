@@ -201,12 +201,6 @@ body {
   gap: 12px;
 }
 
-.tags {
-  background: transparent;
-  color: #9a9a9a;
-  border: none;
-}
-
 .search {
   display: flex;
   align-items: center;
@@ -264,6 +258,24 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  position: relative;
+}
+
+/*editar card */
+.card-editar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.card-editar img {
+  width: 16px;
+  height: 16px;
+  display: block;
+  filter: invert(65%) sepia(0%) saturate(0%) brightness(1.1);
 }
 
 .grid .card h2 {
@@ -277,14 +289,13 @@ body {
 
 /* cartões dos items: cada tipo tem o seu aspecto */
 
-/* imagem preenche o cartão */
 .card img {
   width: 100%;
   border-radius: 8px;
   display: block;
 }
 
-/* ligação dos cartões com link: parece texto normal, não link azul */
+/* ligação dos cards*/
 .card-link {
   font-size: 0.8rem;
   color: #9a9a9a;
@@ -297,14 +308,57 @@ body {
   text-decoration: underline;
 }
 
-/* etiquetas (tags) do item */
+/* filtros de tags no topo: toggle horizontal ao lado do search */
+/* filtros de tags no topo: as mesmas pills dos cartões; a ativa fica preenchida a branco */
+.tag-filter {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* filtro desativado: com outline; ativado: com fundo, sem outline */
+/* os filtros são <button>, que o navegador pinta de branco por defeito; tiramos esse fundo */
+.tag-filter .card-tag {
+  cursor: pointer;
+  background: transparent;
+  outline: 1px solid #333;
+  border: none;
+  font-size: 0.8rem;
+}
+
+.tag-filter .card-tag.ativa {
+  background: #fff;
+  color: #111;
+  outline: none;
+}
+
+/* tags dos cartões: só informação, já não são clicáveis */
+.card-tags {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .card-tag {
-  align-self: flex-start;
   font-size: 0.7rem;
   color: #9a9a9a;
   border: 1px solid #333;
   border-radius: 999px;
   padding: 1px 8px;
+}
+
+/* seletor de cor */
+#item-cor {
+  width: 100%;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid #333;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
 }
 
 /* botao + */

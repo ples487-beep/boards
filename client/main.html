@@ -18,9 +18,7 @@
     <header class="topbar">
       <h1 id="board-title"></h1>
       <div class="topbar-actions">
-        <select class="tags" id="tag-filter" aria-label="Tags">
-          <option value="">Tags</option>
-        </select>
+        <div class="tag-filter" id="tag-filter"></div>
         <div class="search">
           <input type="search" placeholder="Search">
         </div>
@@ -72,6 +70,49 @@
         <li>Músicas</li>
         <li>Artigos</li>
       </ul>
+    </div>
+
+    <div class="estado" id="criar-item" hidden>
+      <form class="login-card board-form" id="item-form">
+        <h1>Novo item</h1>
+        <div class="field">
+          <label for="item-titulo">Título</label>
+          <input type="text" id="item-titulo" placeholder="Ex.: Website inspirador">
+        </div>
+        <div class="field">
+          <label for="item-conteudo">Link ou conteúdo</label>
+          <input type="text" id="item-conteudo" placeholder="https://...">
+        </div>
+        <div class="field">
+          <label for="item-tags">Tags (separadas por vírgulas)</label>
+          <input type="text" id="item-tags" placeholder="ex.: web, ideias">
+        </div>
+        <p class="erro" id="item-erro"></p>
+        <button class="login-submit" type="submit">Criar item</button>
+        <button class="botao-cancelar" type="button" id="cancelar-item-btn">Cancelar</button>
+      </form>
+    </div>
+
+    <div class="estado" id="editar-item" hidden>
+      <form class="login-card board-form" id="editar-item-form">
+        <h1>Editar item</h1>
+        <div class="field">
+          <label for="editar-titulo">Título</label>
+          <input type="text" id="editar-titulo">
+        </div>
+        <div class="field">
+          <label for="editar-conteudo">Link ou conteúdo</label>
+          <input type="text" id="editar-conteudo">
+        </div>
+        <div class="field">
+          <label for="editar-tags">Tags (separadas por vírgulas)</label>
+          <input type="text" id="editar-tags">
+        </div>
+        <p class="erro" id="editar-erro"></p>
+        <button class="login-submit" type="submit">Guardar</button>
+        <button class="botao" type="button" id="apagar-item-btn">Apagar item</button>
+        <button class="botao-cancelar" type="button" id="cancelar-editar-btn">Cancelar</button>
+      </form>
     </div>
 
     <main class="grid" id="grid" hidden></main>

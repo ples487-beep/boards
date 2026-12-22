@@ -36,7 +36,7 @@ function mostrarPagina(pagina) {
 }
 
 function mostrarArea(area) {
-  for (const elemento of [semSessao, semBoards, criarBoard, boardVazia, grid]) {
+  for (const elemento of [semSessao, semBoards, criarBoard, boardVazia, criarItem, editarItem, grid]) {
     elemento.hidden = elemento !== area;
   }
   areaAtual = area;
@@ -170,6 +170,8 @@ async function abrirBoard(board) {
   mostrarListaBoards();
 
   const items = await pedido("GET", `/boards/${board._id}/items`);
+  tagAtiva = "";
+  desenharFiltroTags(items);
   if (items.length === 0) return mostrarArea(boardVazia);
 
   grid.innerHTML = "";
@@ -179,10 +181,34 @@ async function abrirBoard(board) {
   mostrarArea(grid);
 }
 
+// Ctrl+V cola o que está na clipboard como um cartão novo na board aberta
+window.addEventListener("paste", async (evento) => {
+  if (!boardAtual || !token) return;
+  const texto = evento.clipboardData.getData("text").trim();
+  if (!texto) return;
+
+  const item = await pedido(
+    "POST",
+    `/boards/${boardAtual._id}/items`,
+    { tipo: "link", titulo: texto, conteudo: texto }
+  );
+  grid.append(criarCartaoItem(item));
+});
+
 // desenha um cartão para cada item; o tipo diz como é desenhado
 function criarCartaoItem(item) {
   const card = document.createElement("div");
   card.className = "card";
+
+  // botão de editar no canto superior direito
+  const editar = document.createElement("button");
+  editar.className = "card-editar";
+  const icone = document.createElement("img");
+  icone.src = "icon/edit_icon.svg";
+  icone.alt = "Editar";
+  editar.append(icone);
+  editar.addEventListener("click", () => abrirEditarItem(item));
+  card.append(editar);
 
   const titulo = document.createElement("h2");
   titulo.textContent = item.titulo;
@@ -214,12 +240,17 @@ function criarCartaoItem(item) {
     card.append(ligacao);
   }
 
-  // etiquetas pequenas por baixo do cartão
-  for (const tag of item.tags || []) {
-    const etiqueta = document.createElement("span");
-    etiqueta.className = "card-tag";
-    etiqueta.textContent = tag;
-    card.append(etiqueta);
+  // etiquetas pequenas por baixo do cartão, lado a lado
+  if ((item.tags || []).length) {
+    const linhaTags = document.createElement("div");
+    linhaTags.className = "card-tags";
+    for (const tag of item.tags) {
+      const etiqueta = document.createElement("span");
+      etiqueta.className = "card-tag";
+      etiqueta.textContent = tag;
+      linhaTags.append(etiqueta);
+    }
+    card.append(linhaTags);
   }
 
   return card;
@@ -255,6 +286,143 @@ boardForm.addEventListener("submit", async (evento) => {
     erro.textContent = falha.message;
   }
 });
+
+// o botão "+" abre um formulário igual ao de nova board, mas para itens
+const criarItem = document.getElementById("criar-item");
+const itemForm = document.getElementById("item-form");
+
+document.getElementById("add-item-btn").addEventListener("click", () => {
+  if (!boardAtual) return; // sem board aberta não há onde meter o item
+  itemForm.reset();
+  document.getElementById("item-erro").textContent = "";
+  if (areaAtual !== criarItem) areaAnterior = areaAtual;
+  mostrarArea(criarItem);
+  document.getElementById("item-titulo").focus();
+});
+
+itemForm.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const erro = document.getElementById("item-erro");
+  const titulo = document.getElementById("item-titulo").value.trim();
+  const conteudo = document.getElementById("item-conteudo").value.trim();
+  if (!titulo) {
+    erro.textContent = "O item precisa de um título";
+    return;
+  }
+
+  // tags separadas por vírgulas viram uma lista de strings
+  const tags = document.getElementById("item-tags").value
+    .split(",").map((tag) => tag.trim()).filter(Boolean);
+
+  try {
+    await pedido("POST", `/boards/${boardAtual._id}/items`, {
+      tipo: conteudo.startsWith("http") ? "link" : "nota",
+      titulo: titulo,
+      conteudo: conteudo,
+      link: conteudo.startsWith("http") ? conteudo : "",
+      cor: "",
+      tags: tags,
+    });
+    await abrirBoard(boardAtual);
+  } catch (falha) {
+    erro.textContent = falha.message;
+  }
+});
+
+document.getElementById("cancelar-item-btn").addEventListener("click", () => {
+  mostrarArea(areaAnterior);
+});
+
+// editar um item: o mesmo formulário, mas pré-preenchido e com botão apagar
+const editarItem = document.getElementById("editar-item");
+const editarForm = document.getElementById("editar-item-form");
+let itemEmEdicao = null;
+
+function abrirEditarItem(item) {
+  itemEmEdicao = item;
+  document.getElementById("editar-titulo").value = item.titulo || "";
+  document.getElementById("editar-conteudo").value = item.conteudo || "";
+  document.getElementById("editar-tags").value = (item.tags || []).join(", ");
+  document.getElementById("editar-erro").textContent = "";
+  areaAnterior = areaAtual;
+  mostrarArea(editarItem);
+  document.getElementById("editar-titulo").focus();
+}
+
+editarForm.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const erro = document.getElementById("editar-erro");
+  const titulo = document.getElementById("editar-titulo").value.trim();
+  if (!titulo) {
+    erro.textContent = "O item precisa de um título";
+    return;
+  }
+
+  const tags = document.getElementById("editar-tags").value
+    .split(",").map((tag) => tag.trim()).filter(Boolean);
+
+  try {
+    await pedido("PUT", `/items/${itemEmEdicao._id}`, {
+      titulo: titulo,
+      conteudo: document.getElementById("editar-conteudo").value.trim(),
+      tags: tags,
+    });
+    await abrirBoard(boardAtual);
+  } catch (falha) {
+    erro.textContent = falha.message;
+  }
+});
+
+document.getElementById("apagar-item-btn").addEventListener("click", async () => {
+  try {
+    await pedido("DELETE", `/items/${itemEmEdicao._id}`);
+    await abrirBoard(boardAtual);
+  } catch (falha) {
+    document.getElementById("editar-erro").textContent = falha.message;
+  }
+});
+
+document.getElementById("cancelar-editar-btn").addEventListener("click", () => {
+  mostrarArea(areaAnterior);
+});
+
+// ---- tags: tudo num só sítio ----
+// o filtro do topo é um toggle: clicar numa tag filtra, clicar outra vez mostra tudo
+let tagAtiva = "";
+
+// desenha o toggle com todas as tags existentes na board
+function desenharFiltroTags(items) {
+  const filtro = document.getElementById("tag-filter");
+  filtro.innerHTML = "";
+  const tags = [...new Set(items.flatMap((item) => item.tags || []))].sort();
+
+  for (const tag of tags) {
+    const botao = document.createElement("button");
+    botao.className = "card-tag";
+    botao.textContent = tag;
+    botao.addEventListener("click", () => {
+      tagAtiva = tagAtiva === tag ? "" : tag; // toggle: clicar outra vez desliga
+      desenharFiltroTags(items);
+      mostrarItens(items);
+    });
+    filtro.append(botao);
+  }
+  marcarTagAtiva();
+}
+
+// pinta a tag ativa para se ver qual está ligada
+function marcarTagAtiva() {
+  for (const botao of document.getElementById("tag-filter").children) {
+    botao.classList.toggle("ativa", botao.textContent === tagAtiva);
+  }
+}
+
+// mostra só os itens com a tag ativa (sem filtro, mostra todos)
+function mostrarItens(items) {
+  grid.innerHTML = "";
+  const visiveis = tagAtiva ? items.filter((item) => (item.tags || []).includes(tagAtiva)) : items;
+  for (const item of visiveis) grid.append(criarCartaoItem(item));
+}
 
 document.getElementById("criar-board-btn").addEventListener("click", abrirCriarBoard);
 document.getElementById("add-board-btn").addEventListener("click", abrirCriarBoard);
