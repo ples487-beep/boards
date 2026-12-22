@@ -127,8 +127,7 @@ pnpm client
 | Script das coleções e dos dados de exemplo | Design da página principal e do login |
 | Servidor e rotas da API | Cartões criados a partir dos dados |
 | Registo de conta, login e sessão no cliente | Adicionar, editar e apagar items |
-| Cliente numa só página e criação de boards | Imagens nos items |
-| Alojamento no servidor do DEI | Tags e filtro por tag |
-| Pesquisa e correções nos items | README |
-| Campos de descrição e link, e abrir um item | |
+| Alojamento no servidor do DEI | Imagens nos items |
+| Pesquisa e correções nos items | Tags e filtro por tag |
+| Campos de descrição e link, e abrir um item | README |
 | README | |
