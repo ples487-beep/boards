@@ -9,6 +9,8 @@ const utilizadorSchema = {
     nome: { bsonType: "string" },
     email: { bsonType: "string" },
     password: { bsonType: "string" },
+    tema: { bsonType: "string", enum: ["light", "dark", "custom"] },
+    corTema: { bsonType: "string" },
   },
 };
 

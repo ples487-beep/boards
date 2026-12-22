@@ -31,6 +31,78 @@ let itemsAtuais = [];
 let areaAtual = semSessao;
 let areaAnterior = semSessao;
 
+// Temas: as cores de cada um estão no main.css
+const contaBtn = document.getElementById("conta-btn");
+const temaMenu = document.getElementById("tema-menu");
+const temaErro = document.getElementById("tema-erro");
+const corTemaInput = document.getElementById("cor-tema");
+const COR_TEMA_INICIAL = "#31506b";
+
+// diz se uma cor é clara (pede texto escuro) ou escura (pede texto claro)
+// os pesos existem porque o olho vê o verde mais claro do que o vermelho e o azul
+function corClara(cor) {
+  const vermelho = parseInt(cor.slice(1, 3), 16) / 255;
+  const verde = parseInt(cor.slice(3, 5), 16) / 255;
+  const azul = parseInt(cor.slice(5, 7), 16) / 255;
+  return 0.2126 * vermelho ** 2.2 + 0.7152 * verde ** 2.2 + 0.0722 * azul ** 2.2 > 0.18;
+}
+
+// só muda o aspeto; o Custom parte do tema claro ou do escuro, conforme a cor escolhida
+function aplicarTema(tema, corTema) {
+  const pagina = document.documentElement;
+  const custom = tema === "custom";
+
+  pagina.classList.toggle("tema-custom", custom);
+  if (custom) {
+    pagina.dataset.tema = corClara(corTema) ? "light" : "dark";
+    pagina.style.setProperty("--fundo", corTema);
+  } else {
+    pagina.dataset.tema = tema;
+    pagina.style.removeProperty("--fundo");
+  }
+
+  corTemaInput.value = corTema;
+  for (const opcao of ["light", "dark", "custom"]) {
+    document.getElementById("tema-" + opcao).classList.toggle("active", opcao === tema);
+  }
+}
+
+// aplica o tema e guarda-o na conta do utilizador
+async function escolherTema(tema) {
+  const corTema = corTemaInput.value;
+  aplicarTema(tema, corTema);
+  mostrarErroTema("");
+
+  try {
+    await pedido("PUT", "/tema", { tema: tema, corTema: corTema });
+    utilizador.tema = tema;
+    utilizador.corTema = corTema;
+    guardarSessao();
+  } catch (falha) {
+    if (!token) return; // a sessão terminou entretanto
+    mostrarErroTema("Theme not saved: " + falha.message);
+    temaMenu.hidden = false;
+  }
+}
+
+function mostrarErroTema(mensagem) {
+  temaErro.textContent = mensagem;
+  temaErro.hidden = !mensagem;
+}
+
+// o tema guardado na conta pode ter sido mudado noutro computador
+async function atualizarTema() {
+  try {
+    const guardado = await pedido("GET", "/tema");
+    utilizador.tema = guardado.tema;
+    utilizador.corTema = guardado.corTema;
+    guardarSessao();
+    aplicarTema(utilizador.tema, utilizador.corTema || COR_TEMA_INICIAL);
+  } catch {
+    // sem resposta, fica o último tema conhecido: não é razão para terminar a sessão
+  }
+}
+
 function mostrarPagina(pagina) {
   paginaPrincipal.hidden = pagina !== paginaPrincipal;
   paginaLogin.hidden = pagina !== paginaLogin;
@@ -55,24 +127,24 @@ async function pedido(metodo, caminho, dados) {
       signal: AbortSignal.timeout(10000), // desiste se o servidor não responder em 10 segundos
     });
   } catch {
-    throw new Error("Não foi possível ligar ao servidor");
+    throw new Error("Could not connect to the server");
   }
 
   let resultado;
   try {
     resultado = await resposta.json();
   } catch {
-    throw new Error("Resposta inesperada do servidor");
+    throw new Error("Unexpected response from the server");
   }
 
   // o token deixou de ser válido (por exemplo, o servidor foi reiniciado)
   if (resposta.status === 401 && token) {
     terminarSessao();
-    document.getElementById("login-erro").textContent = "A sessão terminou, faz login outra vez";
-    throw new Error("A sessão terminou, faz login outra vez");
+    document.getElementById("login-erro").textContent = "Your session has ended, please log in again";
+    throw new Error("Your session has ended, please log in again");
   }
 
-  if (!resposta.ok) throw new Error(resultado.erro || "Resposta inesperada do servidor");
+  if (!resposta.ok) throw new Error(resultado.erro || "Unexpected response from the server");
 
   return resultado;
 }
@@ -80,13 +152,13 @@ async function pedido(metodo, caminho, dados) {
 // Sessão
 async function iniciarSessao(dados) {
   if (!dados || !dados.token || !dados.utilizador || !dados.utilizador.nome) {
-    throw new Error("Resposta inesperada do servidor");
+    throw new Error("Unexpected response from the server");
   }
 
   token = dados.token;
   utilizador = dados.utilizador;
-  // só o necessário para retomar a sessão: o token e o nome a mostrar
-  localStorage.setItem("sessao", JSON.stringify({ token: token, utilizador: { nome: utilizador.nome } }));
+  guardarSessao();
+  aplicarTema(utilizador.tema || "dark", utilizador.corTema || COR_TEMA_INICIAL);
 
   contaNome.textContent = utilizador.nome;
   logoutBtn.hidden = false;
@@ -94,10 +166,17 @@ async function iniciarSessao(dados) {
 
   try {
     await carregarBoards();
+    await atualizarTema();
   } catch (falha) {
     terminarSessao();
     document.getElementById("login-erro").textContent = falha.message;
   }
+}
+
+// só o necessário para retomar a sessão: o token, o nome a mostrar e o tema
+function guardarSessao() {
+  const { nome, tema, corTema } = utilizador;
+  localStorage.setItem("sessao", JSON.stringify({ token: token, utilizador: { nome: nome, tema: tema, corTema: corTema } }));
 }
 
 // apaga tudo o que era do utilizador e volta ao login
@@ -109,7 +188,7 @@ function terminarSessao() {
   itemsAtuais = [];
   localStorage.removeItem("sessao");
 
-  contaNome.textContent = "Login";
+  contaNome.textContent = "Log in";
   logoutBtn.hidden = true;
   boardList.innerHTML = "";
   boardTitle.textContent = "";
@@ -122,6 +201,11 @@ function terminarSessao() {
   for (const id of ["login-erro", "registo-erro", "board-erro", "item-erro", "editar-erro"]) {
     document.getElementById(id).textContent = "";
   }
+
+  temaMenu.hidden = true;
+  mostrarErroTema("");
+  aplicarTema("dark", COR_TEMA_INICIAL);
+  itemAberto.close();
 
   areaAnterior = semSessao;
   mostrarArea(semSessao);
@@ -196,6 +280,7 @@ async function abrirBoard(board) {
 function criarCartaoItem(item) {
   const card = document.createElement("div");
   card.className = "card";
+  pintarItem(card, item.cor);
 
   // o stopPropagation, mais abaixo, evita que o link e o botão de editar também abram o item
   card.addEventListener("click", () => abrirItem(item));
@@ -205,7 +290,7 @@ function criarCartaoItem(item) {
   editar.className = "card-editar";
   const icone = document.createElement("img");
   icone.src = "icon/edit_icon.svg";
-  icone.alt = "Editar";
+  icone.alt = "Edit";
   editar.append(icone);
   editar.addEventListener("click", (evento) => {
     evento.stopPropagation();
@@ -266,6 +351,32 @@ function mostrarTags(elemento, tags) {
   }
 }
 
+// cores que se podem dar a um item ("" é a cor normal do tema)
+const CORES_ITEM = [
+  { nome: "No color", cor: "" },
+  { nome: "Yellow", cor: "#FFDD4A" },
+  { nome: "Salmon", cor: "#FFB3A0" },
+  { nome: "Pink", cor: "#F7C1DC" },
+  { nome: "Lilac", cor: "#CFC4FA" },
+  { nome: "Light blue", cor: "#9BFBFB" },
+  { nome: "Green", cor: "#B4E6A8" },
+  { nome: "Cream", cor: "#F1EFE7" },
+  { nome: "Navy", cor: "#20213A" },
+  { nome: "Dark green", cor: "#1F3029" },
+];
+
+// pinta só este elemento (o cartão ou o item aberto), sem mexer no tema
+function pintarItem(elemento, cor) {
+  elemento.classList.toggle("com-cor", Boolean(cor));
+  if (cor) {
+    elemento.dataset.tema = corClara(cor) ? "light" : "dark";
+    elemento.style.setProperty("--superficie", cor);
+  } else {
+    delete elemento.dataset.tema;
+    elemento.style.removeProperty("--superficie");
+  }
+}
+
 // abre o item por cima da board, com tudo o que tem lá dentro
 const itemAberto = document.getElementById("item-aberto");
 let itemVisivel = null;
@@ -288,8 +399,57 @@ function abrirItem(item) {
   ligacao.textContent = item.link;
 
   mostrarTags(document.getElementById("aberto-tags"), item.tags || []);
+
+  corPaleta.hidden = true;
+  mostrarErroItem("");
+  mostrarCorItem();
   itemAberto.showModal();
   itemAberto.scrollTop = 0;
+}
+
+// bolinha de cor: abre e fecha a paleta do item
+const corPaleta = document.getElementById("cor-paleta");
+
+document.getElementById("aberto-cor-btn").addEventListener("click", () => {
+  corPaleta.hidden = !corPaleta.hidden;
+});
+
+for (const { nome, cor } of CORES_ITEM) {
+  const botao = document.createElement("button");
+  botao.className = "cor-opcao";
+  botao.value = cor;
+  botao.title = nome;
+  botao.ariaLabel = nome;
+  botao.style.backgroundColor = cor;
+  botao.addEventListener("click", () => mudarCorItem(cor));
+  corPaleta.append(botao);
+}
+
+// pinta o item aberto e marca a cor dele na paleta
+function mostrarCorItem() {
+  pintarItem(itemAberto, itemVisivel.cor);
+  for (const botao of corPaleta.children) {
+    botao.classList.toggle("active", botao.value === (itemVisivel.cor || ""));
+  }
+}
+
+async function mudarCorItem(cor) {
+  const item = itemVisivel;
+  mostrarErroItem("");
+  try {
+    await pedido("PUT", `/items/${item._id}`, { cor: cor });
+    item.cor = cor;
+    mostrarCorItem();
+    mostrarItens(itemsAtuais); // mantém a tag e a pesquisa que estavam ativas
+  } catch (falha) {
+    mostrarErroItem(falha.message);
+  }
+}
+
+function mostrarErroItem(mensagem) {
+  const erro = document.getElementById("aberto-erro");
+  erro.textContent = mensagem;
+  erro.hidden = !mensagem;
 }
 
 document.getElementById("aberto-fechar-btn").addEventListener("click", () => itemAberto.close());
@@ -325,7 +485,7 @@ boardForm.addEventListener("submit", async (evento) => {
   const nome = document.getElementById("board-nome").value.trim();
   const descricao = document.getElementById("board-descricao").value.trim();
   if (!nome) {
-    erro.textContent = "A board precisa de um nome";
+    erro.textContent = "The board needs a name";
     return;
   }
 
@@ -379,11 +539,11 @@ itemForm.addEventListener("submit", async (evento) => {
   const descricao = document.getElementById("item-descricao").value.trim();
   const link = document.getElementById("item-link").value.trim();
   if (!titulo) {
-    erro.textContent = "O item precisa de um título";
+    erro.textContent = "The item needs a title";
     return;
   }
   if (link && !linkValido(link)) {
-    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
+    erro.textContent = "The link is not valid (it must start with http:// or https://)";
     return;
   }
 
@@ -426,7 +586,7 @@ function lerComoBase64(ficheiro) {
   return new Promise((resolve, reject) => {
     const leitor = new FileReader();
     leitor.onload = () => resolve(leitor.result);
-    leitor.onerror = () => reject(new Error("Não foi possível ler a imagem"));
+    leitor.onerror = () => reject(new Error("Could not read the image"));
     leitor.readAsDataURL(ficheiro);
   });
 }
@@ -459,11 +619,11 @@ editarForm.addEventListener("submit", async (evento) => {
   const descricao = document.getElementById("editar-descricao").value.trim();
   const link = document.getElementById("editar-link").value.trim();
   if (!titulo) {
-    erro.textContent = "O item precisa de um título";
+    erro.textContent = "The item needs a title";
     return;
   }
   if (link && !linkValido(link)) {
-    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
+    erro.textContent = "The link is not valid (it must start with http:// or https://)";
     return;
   }
 
@@ -574,8 +734,33 @@ document.getElementById("cancelar-board-btn").addEventListener("click", () => {
 });
 
 // Login e registo
-document.getElementById("conta-btn").addEventListener("click", () => {
-  if (!token) mostrarPagina(paginaLogin);
+contaBtn.addEventListener("click", () => {
+  if (!token) return mostrarPagina(paginaLogin);
+  temaMenu.hidden = !temaMenu.hidden;
+});
+
+// menu dos temas: fecha ao escolher, ao clicar fora e com Esc
+for (const tema of ["light", "dark"]) {
+  document.getElementById("tema-" + tema).addEventListener("click", () => {
+    temaMenu.hidden = true;
+    escolherTema(tema);
+  });
+}
+
+// Custom: abre o seletor de cores, mostra a cor enquanto se escolhe e guarda-a no fim
+corTemaInput.addEventListener("click", () => escolherTema("custom"));
+corTemaInput.addEventListener("input", () => aplicarTema("custom", corTemaInput.value));
+corTemaInput.addEventListener("change", () => {
+  temaMenu.hidden = true;
+  escolherTema("custom");
+});
+
+document.addEventListener("click", (evento) => {
+  if (!document.getElementById("conta").contains(evento.target)) temaMenu.hidden = true;
+});
+
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape") temaMenu.hidden = true;
 });
 
 logoutBtn.addEventListener("click", terminarSessao);
@@ -610,14 +795,14 @@ loginForm.addEventListener("submit", async (evento) => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   if (!email || !password) {
-    erro.textContent = "Preenche o email e a password";
+    erro.textContent = "Enter your email and password";
     return;
   }
 
   // enquanto espera pelo servidor, o botão fica bloqueado
   erro.textContent = "";
   botao.disabled = true;
-  botao.textContent = "A entrar...";
+  botao.textContent = "Logging in...";
   try {
     const resposta = await pedido("POST", "/login", { email: email, password: password });
     await iniciarSessao(resposta);
@@ -640,17 +825,17 @@ registoForm.addEventListener("submit", async (evento) => {
   const email = document.getElementById("registo-email").value.trim();
   const password = document.getElementById("registo-password").value;
   if (!nome || !email || !password) {
-    erro.textContent = "Preenche o nome, o email e a password";
+    erro.textContent = "Enter your name, email and password";
     return;
   }
   if (!email.includes("@")) {
-    erro.textContent = "O email não é válido";
+    erro.textContent = "The email is not valid";
     return;
   }
 
   erro.textContent = "";
   botao.disabled = true;
-  botao.textContent = "A criar conta...";
+  botao.textContent = "Creating account...";
   try {
     const resposta = await pedido("POST", "/registo", { nome: nome, email: email, password: password });
     await iniciarSessao(resposta);
@@ -659,7 +844,7 @@ registoForm.addEventListener("submit", async (evento) => {
     erro.textContent = falha.message;
   } finally {
     botao.disabled = false;
-    botao.textContent = "Criar conta";
+    botao.textContent = "Create account";
   }
 });
 

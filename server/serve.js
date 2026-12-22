@@ -2,7 +2,7 @@ const http = require("http");
 const crypto = require("crypto");
 const {
   client,
-  criarUtilizador, procurarUtilizador, verificarLogin,
+  criarUtilizador, procurarUtilizador, verificarLogin, getTema, guardarTema,
   criarBoard, getBoards, getBoard, apagarBoard,
   criarItem, getItems, getItem, atualizarItem, apagarItem,
 } = require("./database.js");
@@ -42,13 +42,13 @@ async function responder(req) {
 
   // rotas públicas
   if (rota === "GET /") {
-    return { mensagem: "Ola do servidor Boards!" };
+    return { mensagem: "Hello from the Boards server!" };
   }
 
   if (rota === "POST /registo") {
     const { nome, email, password } = await lerDados(req);
-    if (!nome || !email || !password) throw criarErro(400, "Nome, email e password são obrigatórios");
-    if (await procurarUtilizador(String(email))) throw criarErro(409, "Já existe uma conta com esse email");
+    if (!nome || !email || !password) throw criarErro(400, "Name, email and password are required");
+    if (await procurarUtilizador(String(email))) throw criarErro(409, "An account with this email already exists");
 
     await criarUtilizador(String(nome), String(email), String(password));
     return await iniciarSessao(email, password);
@@ -61,8 +61,22 @@ async function responder(req) {
 
   // a partir daqui é preciso ter login feito
   const sessao = sessoes.find((sessao) => sessao.token === req.headers.authorization);
-  if (!sessao) throw criarErro(401, "É preciso fazer login");
+  if (!sessao) throw criarErro(401, "You need to log in");
   const utilizadorId = sessao.utilizadorId;
+
+  if (rota === "GET /tema") {
+    return await getTema(utilizadorId);
+  }
+
+  if (rota === "PUT /tema") {
+    const { tema, corTema } = await lerDados(req);
+    if (!["light", "dark", "custom"].includes(tema)) throw criarErro(400, "The theme is not valid");
+    // uma cor é "#" e seis algarismos hexadecimais, por exemplo "#31506b"
+    if (!/^#[0-9a-f]{6}$/i.test(corTema)) throw criarErro(400, "The color is not valid");
+
+    await guardarTema(utilizadorId, tema, corTema);
+    return { tema: tema, corTema: corTema };
+  }
 
   if (rota === "GET /boards") {
     return await getBoards(utilizadorId);
@@ -76,7 +90,7 @@ async function responder(req) {
   if (rota === "DELETE /boards/:id") {
     await verificarBoard(id, utilizadorId);
     await apagarBoard(id);
-    return { mensagem: "Board apagada" };
+    return { mensagem: "Board deleted" };
   }
 
   if (rota === "GET /boards/:id/items") {
@@ -99,15 +113,15 @@ async function responder(req) {
   if (rota === "DELETE /items/:id") {
     await verificarItem(id, utilizadorId);
     await apagarItem(id);
-    return { mensagem: "Item apagado" };
+    return { mensagem: "Item deleted" };
   }
 
-  throw criarErro(404, "A rota não existe");
+  throw criarErro(404, "Route not found");
 }
 
 async function iniciarSessao(email, password) {
   const utilizador = await verificarLogin(String(email), String(password));
-  if (!utilizador) throw criarErro(401, "Email ou password errados");
+  if (!utilizador) throw criarErro(401, "Wrong email or password");
 
   const token = crypto.randomBytes(32).toString("hex");
   sessoes.push({ token: token, utilizadorId: utilizador._id });
@@ -118,12 +132,12 @@ async function iniciarSessao(email, password) {
 // cada utilizador só pode mexer nas suas boards e nos items delas
 async function verificarBoard(boardId, utilizadorId) {
   const board = await getBoard(boardId, utilizadorId);
-  if (!board) throw criarErro(404, "A board não existe");
+  if (!board) throw criarErro(404, "Board not found");
 }
 
 async function verificarItem(itemId, utilizadorId) {
   const item = await getItem(itemId);
-  if (!item || !await getBoard(item.boardId, utilizadorId)) throw criarErro(404, "O item não existe");
+  if (!item || !await getBoard(item.boardId, utilizadorId)) throw criarErro(404, "Item not found");
 }
 
 async function lerDados(req) {
@@ -132,7 +146,7 @@ async function lerDados(req) {
   for await (const parte of req) texto += parte;
 
   const dados = JSON.parse(texto);
-  if (!dados || typeof dados !== "object") throw criarErro(400, "Os dados enviados não são válidos");
+  if (!dados || typeof dados !== "object") throw criarErro(400, "The data sent is not valid");
 
   return dados;
 }
@@ -153,11 +167,11 @@ function tratarErro(res, erro) {
 
   // 121 = recusado pela validação do MongoDB, SyntaxError = JSON mal escrito, BSONError = id inválido
   if (erro.code === 121 || erro.name === "SyntaxError" || erro.name === "BSONError") {
-    return enviar(res, 400, { erro: "Os dados enviados não são válidos" });
+    return enviar(res, 400, { erro: "The data sent is not valid" });
   }
 
   console.error(erro);
-  enviar(res, 500, { erro: "Erro no servidor" });
+  enviar(res, 500, { erro: "Server error" });
 }
 
 async function main() {

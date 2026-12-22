@@ -4,7 +4,7 @@ Uma aplicação de desktop para criar moodboards. Cada utilizador tem a sua cont
 
 Feita com Electron no cliente, Node.js (http nativo) no servidor e MongoDB para guardar os dados.
 
-![Uma board com notas, links e uma imagem](docs/print-pagina-final.png)
+![Uma board com um tema de cor personalizada e items de várias cores](docs/print-app-cores.webp)
 
 O que se pode fazer:
 
@@ -12,7 +12,9 @@ O que se pode fazer:
 - criar várias boards;
 - adicionar, editar e apagar items com título, descrição, link, imagem e tags;
 - clicar num item para o ver por completo;
-- filtrar por tag e pesquisar dentro de uma board.
+- filtrar por tag e pesquisar dentro de uma board;
+- escolher o tema da aplicação (Light, Dark ou uma cor à escolha), que fica guardado na conta;
+- dar uma cor a cada item.
 
 ## Correr a aplicação
 
@@ -20,7 +22,7 @@ A aplicação liga-se automaticamente ao servidor do DEI, onde o servidor Node e
 
 ### 1. Ligar à rede do DEI
 
-É preciso estar na rede do DEI ou ter a [VPN do DEI](https://helpdesk.dei.uc.pt/configs/eduvpn/) ligada. Sem isso aparece a mensagem "Não foi possível ligar ao servidor".
+É preciso estar na rede do DEI ou ter a [VPN do DEI](https://helpdesk.dei.uc.pt/configs/eduvpn/) ligada. Sem isso aparece a mensagem "Could not connect to the server".
 
 ### 2. Instalar
 
@@ -60,11 +62,13 @@ Os dados são enviados e recebidos em JSON. O registo e o login devolvem um `tok
 | GET | `/` | Confirma que o servidor está a funcionar | | |
 | POST | `/registo` | Cria uma conta e faz login | `nome`, `email`, `password` | |
 | POST | `/login` | Faz login | `email`, `password` | |
+| GET | `/tema` | Devolve o tema do utilizador | | Sim |
+| PUT | `/tema` | Guarda o tema do utilizador | `tema` (`light`, `dark` ou `custom`), `corTema` (ex.: `#31506b`) | Sim |
 | GET | `/boards` | Lista as boards do utilizador | | Sim |
 | POST | `/boards` | Cria uma board | `nome`, `descricao` | Sim |
 | DELETE | `/boards/:id` | Apaga uma board e os seus items | | Sim |
 | GET | `/boards/:id/items` | Lista os items de uma board. Aceita os filtros `?tag=` e `?procura=` | | Sim |
-| POST | `/boards/:id/items` | Adiciona um item a uma board | `tipo`, `titulo`, `conteudo`, `link`, `imagem`, `tags` | Sim |
+| POST | `/boards/:id/items` | Adiciona um item a uma board | `tipo`, `titulo`, `conteudo`, `link`, `imagem`, `cor`, `tags` | Sim |
 | PUT | `/items/:id` | Edita um item (só os campos enviados) | os mesmos do item | Sim |
 | DELETE | `/items/:id` | Apaga um item | | Sim |
 
