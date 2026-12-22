@@ -4,7 +4,7 @@ Uma aplicação de desktop para criar moodboards. Cada utilizador tem a sua cont
 
 Feita com Electron no cliente, Node.js (http nativo) no servidor e MongoDB para guardar os dados.
 
-![Uma board com notas, links e uma imagem](docs/print-pagina-final.png)
+![Uma board com um tema de cor personalizada e items de várias cores](docs/print-app-cores.webp)
 
 O que se pode fazer:
 
