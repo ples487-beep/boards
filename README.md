@@ -16,22 +16,36 @@ O que se pode fazer:
 
 ## Correr a aplicação
 
-É preciso ter o [Node.js](https://nodejs.org) e o [pnpm](https://pnpm.io) instalados.
+A aplicação liga-se automaticamente ao servidor do DEI, onde o servidor Node e o MongoDB já estão a correr. Não é preciso arrancar mais nada.
+
+### 1. Ligar à rede do DEI
+
+É preciso estar na rede do DEI ou ter a [VPN do DEI](https://helpdesk.dei.uc.pt/configs/eduvpn/) ligada. Sem isso aparece a mensagem "Não foi possível ligar ao servidor".
+
+### 2. Instalar
+
+É preciso ter o [Node.js](https://nodejs.org). O pnpm instala-se com `npm install -g pnpm`.
 
 ```bash
 git clone https://github.com/ples487-beep/boards.git
 cd boards
 pnpm install
+```
+
+### 3. Abrir a aplicação
+
+```bash
 pnpm client
 ```
 
 Na primeira vez, o Electron é descarregado e a janela demora um pouco mais a abrir.
 
-A aplicação liga-se automaticamente ao servidor do DEI. **É preciso estar na rede do DEI ou ter a VPN do DEI ligada**; sem isso aparece a mensagem "Não foi possível ligar ao servidor".
+Pode criar-se uma conta nova ou usar a conta de demonstração, que já tem duas boards:
 
-Pode criar-se uma conta nova ou usar a conta de demonstração, que já tem duas boards: `ana@exemplo.com`, com a password `teste123`.
+- email: `ana@exemplo.com`
+- password: `teste123`
 
-## Servidor
+## Servidor do DEI
 
 O servidor está alojado na máquina do grupo no DEI: **http://web-dev-grupo12.dei.uc.pt:3000** (só abre na rede do DEI ou com a VPN).
 
@@ -56,34 +70,42 @@ O `tipo` de um item pode ser `nota`, `link`, `imagem`, `musica` ou `artigo`.
 
 Quando algo corre mal, a resposta é `{ "erro": "mensagem" }` com o estado 400 (dados inválidos), 401 (sem login), 404 (não existe), 409 (email já registado) ou 500 (erro no servidor).
 
-## Correr o servidor localmente
+## Correr tudo localmente
 
-É preciso ter também o [MongoDB](https://www.mongodb.com/try/download/community) instalado. Os comandos correm na pasta do projeto, depois do `pnpm install`.
+Só é necessário para desenvolver ou testar sem o servidor do DEI. É preciso ter também o [MongoDB](https://www.mongodb.com/try/download/community) instalado. Os comandos correm na pasta do projeto, depois do `pnpm install`.
 
-1. Arrancar o MongoDB na porta 6000 e deixar o terminal aberto:
+### 1. Arrancar o MongoDB
 
-   ```bash
-   mkdir .mongo-data
-   mongod --port 6000 --dbpath .mongo-data
-   ```
+O servidor procura o MongoDB na porta 6000. Este terminal fica aberto.
 
-2. Noutro terminal, criar as coleções e os dados de exemplo:
+```bash
+mkdir .mongo-data
+mongod --port 6000 --dbpath .mongo-data
+```
 
-   ```bash
-   pnpm demo-data
-   ```
+### 2. Criar os dados de exemplo
 
-3. Arrancar o servidor, que fica em http://localhost:3000:
+Noutro terminal:
 
-   ```bash
-   pnpm server
-   ```
+```bash
+pnpm demo-data
+```
 
-4. Para a aplicação usar este servidor em vez do servidor do DEI, mudar a constante `SERVIDOR`, no início do `client/main.js`, para `http://localhost:3000`. Depois, noutro terminal:
+### 3. Arrancar o servidor
 
-   ```bash
-   pnpm client
-   ```
+```bash
+pnpm server
+```
+
+O servidor fica em http://localhost:3000. Este terminal também fica aberto.
+
+### 4. Ligar a aplicação ao servidor local
+
+No início do `client/main.js`, mudar a constante `SERVIDOR` para `http://localhost:3000`. Depois, noutro terminal:
+
+```bash
+pnpm client
+```
 
 ## Estrutura do projeto
 
@@ -105,5 +127,6 @@ Quando algo corre mal, a resposta é `{ "erro": "mensagem" }` com o estado 400 (
 | Registo de conta, login e sessão no cliente | Adicionar, editar e apagar items |
 | Cliente numa só página e criação de boards | Imagens nos items |
 | Alojamento no servidor do DEI | Tags e filtro por tag |
-| Pesquisa e correções nos items | Início do README |
+| Pesquisa e correções nos items | README |
 | Campos de descrição e link, e abrir um item | |
+| README | |
