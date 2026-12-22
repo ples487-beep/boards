@@ -35,7 +35,23 @@ async function verificarLogin(email, password) {
   const [salt, hash] = utilizador.password.split(":");
   if (gerarHash(password, salt) !== hash) return null;
 
-  return { _id: utilizador._id, nome: utilizador.nome, email: utilizador.email };
+  return {
+    _id: utilizador._id,
+    nome: utilizador.nome,
+    email: utilizador.email,
+    tema: utilizador.tema,
+    corTema: utilizador.corTema,
+  };
+}
+
+// o tema da aplicação fica guardado na conta (quem nunca escolheu fica com o escuro)
+async function getTema(utilizadorId) {
+  const utilizador = await utilizadores.findOne({ _id: new ObjectId(utilizadorId) });
+  return { tema: utilizador.tema || "dark", corTema: utilizador.corTema || "" };
+}
+
+async function guardarTema(utilizadorId, tema, corTema) {
+  await utilizadores.updateOne({ _id: new ObjectId(utilizadorId) }, { $set: { tema: tema, corTema: corTema } });
 }
 
 // transforma a password num código que não dá para reverter, para nunca guardar a original
@@ -135,7 +151,7 @@ async function apagarItem(itemId) {
 
 module.exports = {
   client, db, utilizadores, boards, items,
-  criarUtilizador, procurarUtilizador, verificarLogin,
+  criarUtilizador, procurarUtilizador, verificarLogin, getTema, guardarTema,
   criarBoard, getBoards, getBoard, apagarBoard,
   criarItem, getItems, getItem, atualizarItem, apagarItem,
 };

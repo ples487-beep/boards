@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tema="dark">
 <head>
   <meta charset="UTF-8">
   <title>Boards</title>
@@ -22,13 +22,21 @@
         <div class="search">
           <input type="search" id="pesquisa" placeholder="Search">
         </div>
-        <button class="avatar" id="conta-btn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="12" cy="8" r="4"/>
-            <path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
-          </svg>
-          <span id="conta-nome">Log in</span>
-        </button>
+        <div class="conta" id="conta">
+          <button class="avatar" id="conta-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
+            </svg>
+            <span id="conta-nome">Log in</span>
+          </button>
+          <div class="tema-menu" id="tema-menu" hidden>
+            <button class="tema-opcao" id="tema-light">Light Mode</button>
+            <button class="tema-opcao" id="tema-dark">Dark Mode</button>
+            <label class="tema-opcao" id="tema-custom">Custom <input type="color" id="cor-tema" aria-label="Custom background color"></label>
+            <p class="erro" id="tema-erro" hidden></p>
+          </div>
+        </div>
         <button class="botao-cancelar" id="logout-btn" hidden>Log out</button>
       </div>
     </header>

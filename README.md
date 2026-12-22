@@ -12,7 +12,8 @@ O que se pode fazer:
 - criar várias boards;
 - adicionar, editar e apagar items com título, descrição, link, imagem e tags;
 - clicar num item para o ver por completo;
-- filtrar por tag e pesquisar dentro de uma board.
+- filtrar por tag e pesquisar dentro de uma board;
+- escolher o tema da aplicação (Light, Dark ou uma cor à escolha), que fica guardado na conta.
 
 ## Correr a aplicação
 
@@ -60,6 +61,8 @@ Os dados são enviados e recebidos em JSON. O registo e o login devolvem um `tok
 | GET | `/` | Confirma que o servidor está a funcionar | | |
 | POST | `/registo` | Cria uma conta e faz login | `nome`, `email`, `password` | |
 | POST | `/login` | Faz login | `email`, `password` | |
+| GET | `/tema` | Devolve o tema do utilizador | | Sim |
+| PUT | `/tema` | Guarda o tema do utilizador | `tema` (`light`, `dark` ou `custom`), `corTema` (ex.: `#31506b`) | Sim |
 | GET | `/boards` | Lista as boards do utilizador | | Sim |
 | POST | `/boards` | Cria uma board | `nome`, `descricao` | Sim |
 | DELETE | `/boards/:id` | Apaga uma board e os seus items | | Sim |

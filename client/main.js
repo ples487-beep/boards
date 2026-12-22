@@ -31,6 +31,78 @@ let itemsAtuais = [];
 let areaAtual = semSessao;
 let areaAnterior = semSessao;
 
+// Temas: as cores de cada um estão no main.css
+const contaBtn = document.getElementById("conta-btn");
+const temaMenu = document.getElementById("tema-menu");
+const temaErro = document.getElementById("tema-erro");
+const corTemaInput = document.getElementById("cor-tema");
+const COR_TEMA_INICIAL = "#31506b";
+
+// diz se uma cor é clara (pede texto escuro) ou escura (pede texto claro)
+// os pesos existem porque o olho vê o verde mais claro do que o vermelho e o azul
+function corClara(cor) {
+  const vermelho = parseInt(cor.slice(1, 3), 16) / 255;
+  const verde = parseInt(cor.slice(3, 5), 16) / 255;
+  const azul = parseInt(cor.slice(5, 7), 16) / 255;
+  return 0.2126 * vermelho ** 2.2 + 0.7152 * verde ** 2.2 + 0.0722 * azul ** 2.2 > 0.18;
+}
+
+// só muda o aspeto; o Custom parte do tema claro ou do escuro, conforme a cor escolhida
+function aplicarTema(tema, corTema) {
+  const pagina = document.documentElement;
+  const custom = tema === "custom";
+
+  pagina.classList.toggle("tema-custom", custom);
+  if (custom) {
+    pagina.dataset.tema = corClara(corTema) ? "light" : "dark";
+    pagina.style.setProperty("--fundo", corTema);
+  } else {
+    pagina.dataset.tema = tema;
+    pagina.style.removeProperty("--fundo");
+  }
+
+  corTemaInput.value = corTema;
+  for (const opcao of ["light", "dark", "custom"]) {
+    document.getElementById("tema-" + opcao).classList.toggle("active", opcao === tema);
+  }
+}
+
+// aplica o tema e guarda-o na conta do utilizador
+async function escolherTema(tema) {
+  const corTema = corTemaInput.value;
+  aplicarTema(tema, corTema);
+  mostrarErroTema("");
+
+  try {
+    await pedido("PUT", "/tema", { tema: tema, corTema: corTema });
+    utilizador.tema = tema;
+    utilizador.corTema = corTema;
+    guardarSessao();
+  } catch (falha) {
+    if (!token) return; // a sessão terminou entretanto
+    mostrarErroTema("Theme not saved: " + falha.message);
+    temaMenu.hidden = false;
+  }
+}
+
+function mostrarErroTema(mensagem) {
+  temaErro.textContent = mensagem;
+  temaErro.hidden = !mensagem;
+}
+
+// o tema guardado na conta pode ter sido mudado noutro computador
+async function atualizarTema() {
+  try {
+    const guardado = await pedido("GET", "/tema");
+    utilizador.tema = guardado.tema;
+    utilizador.corTema = guardado.corTema;
+    guardarSessao();
+    aplicarTema(utilizador.tema, utilizador.corTema || COR_TEMA_INICIAL);
+  } catch {
+    // sem resposta, fica o último tema conhecido: não é razão para terminar a sessão
+  }
+}
+
 function mostrarPagina(pagina) {
   paginaPrincipal.hidden = pagina !== paginaPrincipal;
   paginaLogin.hidden = pagina !== paginaLogin;
@@ -85,8 +157,8 @@ async function iniciarSessao(dados) {
 
   token = dados.token;
   utilizador = dados.utilizador;
-  // só o necessário para retomar a sessão: o token e o nome a mostrar
-  localStorage.setItem("sessao", JSON.stringify({ token: token, utilizador: { nome: utilizador.nome } }));
+  guardarSessao();
+  aplicarTema(utilizador.tema || "dark", utilizador.corTema || COR_TEMA_INICIAL);
 
   contaNome.textContent = utilizador.nome;
   logoutBtn.hidden = false;
@@ -94,10 +166,17 @@ async function iniciarSessao(dados) {
 
   try {
     await carregarBoards();
+    await atualizarTema();
   } catch (falha) {
     terminarSessao();
     document.getElementById("login-erro").textContent = falha.message;
   }
+}
+
+// só o necessário para retomar a sessão: o token, o nome a mostrar e o tema
+function guardarSessao() {
+  const { nome, tema, corTema } = utilizador;
+  localStorage.setItem("sessao", JSON.stringify({ token: token, utilizador: { nome: nome, tema: tema, corTema: corTema } }));
 }
 
 // apaga tudo o que era do utilizador e volta ao login
@@ -122,6 +201,11 @@ function terminarSessao() {
   for (const id of ["login-erro", "registo-erro", "board-erro", "item-erro", "editar-erro"]) {
     document.getElementById(id).textContent = "";
   }
+
+  temaMenu.hidden = true;
+  mostrarErroTema("");
+  aplicarTema("dark", COR_TEMA_INICIAL);
+  itemAberto.close();
 
   areaAnterior = semSessao;
   mostrarArea(semSessao);
@@ -574,8 +658,33 @@ document.getElementById("cancelar-board-btn").addEventListener("click", () => {
 });
 
 // Login e registo
-document.getElementById("conta-btn").addEventListener("click", () => {
-  if (!token) mostrarPagina(paginaLogin);
+contaBtn.addEventListener("click", () => {
+  if (!token) return mostrarPagina(paginaLogin);
+  temaMenu.hidden = !temaMenu.hidden;
+});
+
+// menu dos temas: fecha ao escolher, ao clicar fora e com Esc
+for (const tema of ["light", "dark"]) {
+  document.getElementById("tema-" + tema).addEventListener("click", () => {
+    temaMenu.hidden = true;
+    escolherTema(tema);
+  });
+}
+
+// Custom: abre o seletor de cores, mostra a cor enquanto se escolhe e guarda-a no fim
+corTemaInput.addEventListener("click", () => escolherTema("custom"));
+corTemaInput.addEventListener("input", () => aplicarTema("custom", corTemaInput.value));
+corTemaInput.addEventListener("change", () => {
+  temaMenu.hidden = true;
+  escolherTema("custom");
+});
+
+document.addEventListener("click", (evento) => {
+  if (!document.getElementById("conta").contains(evento.target)) temaMenu.hidden = true;
+});
+
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape") temaMenu.hidden = true;
 });
 
 logoutBtn.addEventListener("click", terminarSessao);

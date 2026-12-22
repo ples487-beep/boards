@@ -2,7 +2,7 @@ const http = require("http");
 const crypto = require("crypto");
 const {
   client,
-  criarUtilizador, procurarUtilizador, verificarLogin,
+  criarUtilizador, procurarUtilizador, verificarLogin, getTema, guardarTema,
   criarBoard, getBoards, getBoard, apagarBoard,
   criarItem, getItems, getItem, atualizarItem, apagarItem,
 } = require("./database.js");
@@ -63,6 +63,20 @@ async function responder(req) {
   const sessao = sessoes.find((sessao) => sessao.token === req.headers.authorization);
   if (!sessao) throw criarErro(401, "You need to log in");
   const utilizadorId = sessao.utilizadorId;
+
+  if (rota === "GET /tema") {
+    return await getTema(utilizadorId);
+  }
+
+  if (rota === "PUT /tema") {
+    const { tema, corTema } = await lerDados(req);
+    if (!["light", "dark", "custom"].includes(tema)) throw criarErro(400, "The theme is not valid");
+    // uma cor é "#" e seis algarismos hexadecimais, por exemplo "#31506b"
+    if (!/^#[0-9a-f]{6}$/i.test(corTema)) throw criarErro(400, "The color is not valid");
+
+    await guardarTema(utilizadorId, tema, corTema);
+    return { tema: tema, corTema: corTema };
+  }
 
   if (rota === "GET /boards") {
     return await getBoards(utilizadorId);
