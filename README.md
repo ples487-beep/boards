@@ -13,7 +13,8 @@ O que se pode fazer:
 - adicionar, editar e apagar items com título, descrição, link, imagem e tags;
 - clicar num item para o ver por completo;
 - filtrar por tag e pesquisar dentro de uma board;
-- escolher o tema da aplicação (Light, Dark ou uma cor à escolha), que fica guardado na conta.
+- escolher o tema da aplicação (Light, Dark ou uma cor à escolha), que fica guardado na conta;
+- dar uma cor a cada item.
 
 ## Correr a aplicação
 
@@ -67,7 +68,7 @@ Os dados são enviados e recebidos em JSON. O registo e o login devolvem um `tok
 | POST | `/boards` | Cria uma board | `nome`, `descricao` | Sim |
 | DELETE | `/boards/:id` | Apaga uma board e os seus items | | Sim |
 | GET | `/boards/:id/items` | Lista os items de uma board. Aceita os filtros `?tag=` e `?procura=` | | Sim |
-| POST | `/boards/:id/items` | Adiciona um item a uma board | `tipo`, `titulo`, `conteudo`, `link`, `imagem`, `tags` | Sim |
+| POST | `/boards/:id/items` | Adiciona um item a uma board | `tipo`, `titulo`, `conteudo`, `link`, `imagem`, `cor`, `tags` | Sim |
 | PUT | `/items/:id` | Edita um item (só os campos enviados) | os mesmos do item | Sim |
 | DELETE | `/items/:id` | Apaga um item | | Sim |
 

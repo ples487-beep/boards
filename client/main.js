@@ -280,6 +280,7 @@ async function abrirBoard(board) {
 function criarCartaoItem(item) {
   const card = document.createElement("div");
   card.className = "card";
+  pintarItem(card, item.cor);
 
   // o stopPropagation, mais abaixo, evita que o link e o botão de editar também abram o item
   card.addEventListener("click", () => abrirItem(item));
@@ -350,6 +351,32 @@ function mostrarTags(elemento, tags) {
   }
 }
 
+// cores que se podem dar a um item ("" é a cor normal do tema)
+const CORES_ITEM = [
+  { nome: "No color", cor: "" },
+  { nome: "Yellow", cor: "#FFDD4A" },
+  { nome: "Salmon", cor: "#FFB3A0" },
+  { nome: "Pink", cor: "#F7C1DC" },
+  { nome: "Lilac", cor: "#CFC4FA" },
+  { nome: "Light blue", cor: "#9BFBFB" },
+  { nome: "Green", cor: "#B4E6A8" },
+  { nome: "Cream", cor: "#F1EFE7" },
+  { nome: "Navy", cor: "#20213A" },
+  { nome: "Dark green", cor: "#1F3029" },
+];
+
+// pinta só este elemento (o cartão ou o item aberto), sem mexer no tema
+function pintarItem(elemento, cor) {
+  elemento.classList.toggle("com-cor", Boolean(cor));
+  if (cor) {
+    elemento.dataset.tema = corClara(cor) ? "light" : "dark";
+    elemento.style.setProperty("--superficie", cor);
+  } else {
+    delete elemento.dataset.tema;
+    elemento.style.removeProperty("--superficie");
+  }
+}
+
 // abre o item por cima da board, com tudo o que tem lá dentro
 const itemAberto = document.getElementById("item-aberto");
 let itemVisivel = null;
@@ -372,8 +399,57 @@ function abrirItem(item) {
   ligacao.textContent = item.link;
 
   mostrarTags(document.getElementById("aberto-tags"), item.tags || []);
+
+  corPaleta.hidden = true;
+  mostrarErroItem("");
+  mostrarCorItem();
   itemAberto.showModal();
   itemAberto.scrollTop = 0;
+}
+
+// bolinha de cor: abre e fecha a paleta do item
+const corPaleta = document.getElementById("cor-paleta");
+
+document.getElementById("aberto-cor-btn").addEventListener("click", () => {
+  corPaleta.hidden = !corPaleta.hidden;
+});
+
+for (const { nome, cor } of CORES_ITEM) {
+  const botao = document.createElement("button");
+  botao.className = "cor-opcao";
+  botao.value = cor;
+  botao.title = nome;
+  botao.ariaLabel = nome;
+  botao.style.backgroundColor = cor;
+  botao.addEventListener("click", () => mudarCorItem(cor));
+  corPaleta.append(botao);
+}
+
+// pinta o item aberto e marca a cor dele na paleta
+function mostrarCorItem() {
+  pintarItem(itemAberto, itemVisivel.cor);
+  for (const botao of corPaleta.children) {
+    botao.classList.toggle("active", botao.value === (itemVisivel.cor || ""));
+  }
+}
+
+async function mudarCorItem(cor) {
+  const item = itemVisivel;
+  mostrarErroItem("");
+  try {
+    await pedido("PUT", `/items/${item._id}`, { cor: cor });
+    item.cor = cor;
+    mostrarCorItem();
+    mostrarItens(itemsAtuais); // mantém a tag e a pesquisa que estavam ativas
+  } catch (falha) {
+    mostrarErroItem(falha.message);
+  }
+}
+
+function mostrarErroItem(mensagem) {
+  const erro = document.getElementById("aberto-erro");
+  erro.textContent = mensagem;
+  erro.hidden = !mensagem;
 }
 
 document.getElementById("aberto-fechar-btn").addEventListener("click", () => itemAberto.close());

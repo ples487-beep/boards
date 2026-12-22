@@ -79,6 +79,15 @@
   --suave-no-fundo: var(--texto-custom);
 }
 
+/* item com cor própria: a cor é a --superficie (main.js) */
+.com-cor {
+  --superficie-hover: color-mix(in srgb, var(--superficie) 92%, var(--texto));
+  --borda: color-mix(in srgb, var(--texto) 35%, transparent);
+  --contorno: transparent;
+  --texto-suave: color-mix(in srgb, var(--texto) 80%, var(--superficie));
+  --erro: var(--texto);
+}
+
 body {
   font-family: "Inter", system-ui, sans-serif;
   background: var(--fundo);
@@ -463,9 +472,55 @@ body {
   gap: 16px;
 }
 
+.item-aberto-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .item-aberto h1 {
   font-size: 1.4rem;
   overflow-wrap: anywhere;
+}
+
+/* bolinha que abre a paleta */
+.cor-indicador {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--texto);
+  border-radius: 50%;
+  background: conic-gradient(#ffdd4a, #ffb3a0, #cfc4fa, #9bfbfb, #b4e6a8, #ffdd4a);
+  cursor: pointer;
+}
+
+.item-aberto .erro {
+  color: var(--erro);
+}
+
+.cor-paleta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cor-opcao {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* a primeira opção tira a cor: um círculo com um risco */
+.cor-opcao[value=""] {
+  background: linear-gradient(135deg, transparent 46%, var(--erro) 46% 54%, transparent 54%);
+}
+
+.cor-opcao.active {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
 }
 
 .item-aberto > img {

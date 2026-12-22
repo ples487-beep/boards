@@ -190,7 +190,12 @@
 
   <!-- item aberto: aparece por cima da board -->
   <dialog class="item-aberto" id="item-aberto">
-    <h1 id="aberto-titulo"></h1>
+    <div class="item-aberto-topo">
+      <h1 id="aberto-titulo"></h1>
+      <button class="cor-indicador" id="aberto-cor-btn" aria-label="Item color" title="Item color"></button>
+    </div>
+    <div class="cor-paleta" id="cor-paleta" hidden></div>
+    <p class="erro" id="aberto-erro" hidden></p>
     <img id="aberto-imagem" alt="">
     <p id="aberto-descricao"></p>
     <a class="card-link" id="aberto-link" target="_blank" rel="noopener"></a>
