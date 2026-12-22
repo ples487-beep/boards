@@ -49,6 +49,8 @@ Pode criar-se uma conta nova ou usar a conta de demonstração, que já tem duas
 
 O servidor está alojado na máquina do grupo no DEI: **http://web-dev-grupo12.dei.uc.pt:3000** (só abre na rede do DEI ou com a VPN).
 
+Este endereço é o da API, que a aplicação usa para ir buscar e guardar os dados. Aberto no browser, mostra apenas uma mensagem a confirmar que o servidor está a funcionar.
+
 ### API
 
 Os dados são enviados e recebidos em JSON. O registo e o login devolvem um `token`, que tem de ir no cabeçalho `Authorization` das rotas que precisam de login.
