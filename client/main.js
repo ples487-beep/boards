@@ -181,20 +181,6 @@ async function abrirBoard(board) {
   mostrarArea(grid);
 }
 
-// Ctrl+V cola o que está na clipboard como um cartão novo na board aberta
-window.addEventListener("paste", async (evento) => {
-  if (!boardAtual || !token) return;
-  const texto = evento.clipboardData.getData("text").trim();
-  if (!texto) return;
-
-  const item = await pedido(
-    "POST",
-    `/boards/${boardAtual._id}/items`,
-    { tipo: "link", titulo: texto, conteudo: texto }
-  );
-  grid.append(criarCartaoItem(item));
-});
-
 // desenha um cartão para cada item; o tipo diz como é desenhado
 function criarCartaoItem(item) {
   const card = document.createElement("div");
@@ -314,11 +300,20 @@ itemForm.addEventListener("submit", async (evento) => {
   const tags = document.getElementById("item-tags").value
     .split(",").map((tag) => tag.trim()).filter(Boolean);
 
+  // se houver ficheiro de imagem, o conteudo passa a ser a imagem em base64
+  const ficheiroImagem = document.getElementById("item-imagem").files[0];
+  let tipo = conteudo.startsWith("http") ? "link" : "nota";
+  let conteudoFinal = conteudo;
+  if (ficheiroImagem) {
+    tipo = "imagem";
+    conteudoFinal = await lerComoBase64(ficheiroImagem);
+  }
+
   try {
     await pedido("POST", `/boards/${boardAtual._id}/items`, {
-      tipo: conteudo.startsWith("http") ? "link" : "nota",
+      tipo: tipo,
       titulo: titulo,
-      conteudo: conteudo,
+      conteudo: conteudoFinal,
       link: conteudo.startsWith("http") ? conteudo : "",
       cor: "",
       tags: tags,
@@ -332,6 +327,16 @@ itemForm.addEventListener("submit", async (evento) => {
 document.getElementById("cancelar-item-btn").addEventListener("click", () => {
   mostrarArea(areaAnterior);
 });
+
+// lê um ficheiro de imagem e devolve-o como data URL (base64) para guardar em conteudo
+function lerComoBase64(ficheiro) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(leitor.result);
+    leitor.onerror = () => reject(new Error("Não foi possível ler a imagem"));
+    leitor.readAsDataURL(ficheiro);
+  });
+}
 
 // editar um item: o mesmo formulário, mas pré-preenchido e com botão apagar
 const editarItem = document.getElementById("editar-item");
