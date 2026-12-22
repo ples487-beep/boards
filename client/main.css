@@ -358,8 +358,6 @@ body {
   gap: 16px;
 }
 
-/* cartões dos items: cada tipo tem o seu aspecto */
-
 .card img {
   width: 100%;
   border-radius: 8px;
@@ -379,8 +377,7 @@ body {
   text-decoration: underline;
 }
 
-/* filtros de tags no topo: toggle horizontal ao lado do search */
-/* filtros de tags no topo: as mesmas pills dos cartões; a ativa fica preenchida a branco */
+/* filtro por tag */
 .tag-filter {
   display: flex;
   flex-direction: row;
@@ -389,8 +386,6 @@ body {
   align-items: center;
 }
 
-/* filtro desativado: com outline; ativado: com fundo, sem outline */
-/* os filtros são <button>, que o navegador pinta de branco por defeito; tiramos esse fundo */
 .tag-filter .card-tag {
   cursor: pointer;
   background: transparent;
@@ -405,7 +400,7 @@ body {
   outline: none;
 }
 
-/* tags dos cartões: só informação, já não são clicáveis */
+/* tags dos cartões */
 .card-tags {
   display: flex;
   flex-direction: row;
@@ -419,17 +414,6 @@ body {
   border: 1px solid #333;
   border-radius: 999px;
   padding: 1px 8px;
-}
-
-/* seletor de cor */
-#item-cor {
-  width: 100%;
-  height: 40px;
-  padding: 2px;
-  border: 1px solid #333;
-  border-radius: 10px;
-  background: transparent;
-  cursor: pointer;
 }
 
 /* botao + */
