@@ -1,6 +1,6 @@
 // troca entre a interface principal, o login e o registo, sem sair do main.html
 
-const SERVIDOR = "http://localhost:3000";
+const SERVIDOR = "http://10.17.0.242:3000";
 
 const paginaPrincipal = document.getElementById("pagina-principal");
 const paginaLogin = document.getElementById("pagina-login");
