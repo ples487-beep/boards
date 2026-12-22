@@ -15,6 +15,7 @@ const grid = document.getElementById("grid");
 
 const boardList = document.getElementById("board-list");
 const boardTitle = document.getElementById("board-title");
+const pesquisa = document.getElementById("pesquisa");
 const boardForm = document.getElementById("board-form");
 const loginForm = document.getElementById("login-form");
 const registoForm = document.getElementById("registo-form");
@@ -26,6 +27,7 @@ let token = null;
 let utilizador = null;
 let boards = [];
 let boardAtual = null;
+let itemsAtuais = [];
 let areaAtual = semSessao;
 let areaAnterior = semSessao;
 
@@ -104,6 +106,7 @@ function terminarSessao() {
   utilizador = null;
   boards = [];
   boardAtual = null;
+  itemsAtuais = [];
   localStorage.removeItem("sessao");
 
   contaNome.textContent = "Login";
@@ -111,9 +114,12 @@ function terminarSessao() {
   boardList.innerHTML = "";
   boardTitle.textContent = "";
   grid.innerHTML = "";
+  pesquisa.value = "";
+  tagAtiva = "";
+  desenharFiltroTags([]);
 
-  for (const form of [loginForm, registoForm, boardForm]) form.reset();
-  for (const id of ["login-erro", "registo-erro", "board-erro"]) {
+  for (const form of [loginForm, registoForm, boardForm, itemForm, editarForm]) form.reset();
+  for (const id of ["login-erro", "registo-erro", "board-erro", "item-erro", "editar-erro"]) {
     document.getElementById(id).textContent = "";
   }
 
@@ -170,15 +176,19 @@ async function abrirBoard(board) {
   mostrarListaBoards();
 
   const items = await pedido("GET", `/boards/${board._id}/items`);
+  itemsAtuais = items;
   tagAtiva = "";
+  pesquisa.value = "";
   desenharFiltroTags(items);
   if (items.length === 0) return mostrarArea(boardVazia);
 
-  grid.innerHTML = "";
-  for (const item of items) {
-    grid.append(criarCartaoItem(item));
-  }
+  mostrarItens(items);
   mostrarArea(grid);
+}
+
+// as imagens escolhidas no computador ficam guardadas em texto (base64) no conteudo
+function temImagemGuardada(item) {
+  return item.conteudo.startsWith("data:");
 }
 
 // desenha um cartão para cada item; o tipo diz como é desenhado
@@ -207,10 +217,10 @@ function criarCartaoItem(item) {
     card.append(conteudo);
   }
 
-  // imagem: mostra a foto guardada em conteudo
+  // imagem: mostra a foto guardada em conteudo ou, se não houver, a do link
   if (item.tipo === "imagem") {
     const imagem = document.createElement("img");
-    imagem.src = item.conteudo;
+    imagem.src = temImagemGuardada(item) ? item.conteudo : item.link;
     imagem.alt = item.titulo;
     card.append(imagem);
   }
@@ -222,7 +232,7 @@ function criarCartaoItem(item) {
     ligacao.href = item.link;
     ligacao.target = "_blank";
     ligacao.rel = "noopener";
-    ligacao.textContent = item.conteudo || item.link;
+    ligacao.textContent = temImagemGuardada(item) ? item.link : item.conteudo || item.link;
     card.append(ligacao);
   }
 
@@ -242,13 +252,18 @@ function criarCartaoItem(item) {
   return card;
 }
 
+// guarda a área para onde o Cancelar volta (nunca outro formulário)
+function guardarAreaAnterior() {
+  if (![criarBoard, criarItem, editarItem].includes(areaAtual)) areaAnterior = areaAtual;
+}
+
 // o botão do centro e o "+ New board" abrem o mesmo formulário
 function abrirCriarBoard() {
   if (!token) return mostrarPagina(paginaLogin);
 
   boardForm.reset();
   document.getElementById("board-erro").textContent = "";
-  if (areaAtual !== criarBoard) areaAnterior = areaAtual;
+  guardarAreaAnterior();
 
   mostrarArea(criarBoard);
   document.getElementById("board-nome").focus();
@@ -257,6 +272,8 @@ function abrirCriarBoard() {
 boardForm.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const erro = document.getElementById("board-erro");
+  const botao = boardForm.querySelector("[type=submit]");
+  if (botao.disabled) return;
 
   const nome = document.getElementById("board-nome").value.trim();
   const descricao = document.getElementById("board-descricao").value.trim();
@@ -265,11 +282,14 @@ boardForm.addEventListener("submit", async (evento) => {
     return;
   }
 
+  botao.disabled = true;
   try {
     const board = await pedido("POST", "/boards", { nome: nome, descricao: descricao });
     await carregarBoards(board._id);
   } catch (falha) {
     erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
   }
 });
 
@@ -281,7 +301,7 @@ document.getElementById("add-item-btn").addEventListener("click", () => {
   if (!boardAtual) return; // sem board aberta não há onde meter o item
   itemForm.reset();
   document.getElementById("item-erro").textContent = "";
-  if (areaAtual !== criarItem) areaAnterior = areaAtual;
+  guardarAreaAnterior();
   mostrarArea(criarItem);
   document.getElementById("item-titulo").focus();
 });
@@ -289,6 +309,9 @@ document.getElementById("add-item-btn").addEventListener("click", () => {
 itemForm.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const erro = document.getElementById("item-erro");
+  const botao = itemForm.querySelector("[type=submit]");
+  if (botao.disabled) return;
+
   const titulo = document.getElementById("item-titulo").value.trim();
   const conteudo = document.getElementById("item-conteudo").value.trim();
   if (!titulo) {
@@ -304,12 +327,14 @@ itemForm.addEventListener("submit", async (evento) => {
   const ficheiroImagem = document.getElementById("item-imagem").files[0];
   let tipo = conteudo.startsWith("http") ? "link" : "nota";
   let conteudoFinal = conteudo;
-  if (ficheiroImagem) {
-    tipo = "imagem";
-    conteudoFinal = await lerComoBase64(ficheiroImagem);
-  }
 
+  botao.disabled = true;
   try {
+    if (ficheiroImagem) {
+      tipo = "imagem";
+      conteudoFinal = await lerComoBase64(ficheiroImagem);
+    }
+
     await pedido("POST", `/boards/${boardAtual._id}/items`, {
       tipo: tipo,
       titulo: titulo,
@@ -321,6 +346,8 @@ itemForm.addEventListener("submit", async (evento) => {
     await abrirBoard(boardAtual);
   } catch (falha) {
     erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
   }
 });
 
@@ -346,11 +373,11 @@ let itemEmEdicao = null;
 function abrirEditarItem(item) {
   itemEmEdicao = item;
   document.getElementById("editar-titulo").value = item.titulo || "";
-  document.getElementById("editar-conteudo").value = item.conteudo || "";
+  document.getElementById("editar-conteudo").value = temImagemGuardada(item) ? item.link : item.conteudo;
   document.getElementById("editar-tags").value = (item.tags || []).join(", ");
   document.getElementById("editar-imagem").value = ""; // limpa a escolha anterior
   document.getElementById("editar-erro").textContent = "";
-  areaAnterior = areaAtual;
+  guardarAreaAnterior();
   mostrarArea(editarItem);
   document.getElementById("editar-titulo").focus();
 }
@@ -358,6 +385,9 @@ function abrirEditarItem(item) {
 editarForm.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const erro = document.getElementById("editar-erro");
+  const botao = editarForm.querySelector("[type=submit]");
+  if (botao.disabled) return;
+
   const titulo = document.getElementById("editar-titulo").value.trim();
   if (!titulo) {
     erro.textContent = "O item precisa de um título";
@@ -367,22 +397,40 @@ editarForm.addEventListener("submit", async (evento) => {
   const tags = document.getElementById("editar-tags").value
     .split(",").map((tag) => tag.trim()).filter(Boolean);
 
-  // se o utilizador escolher uma imagem nova, substitui o conteudo pela imagem em base64
+  const item = itemEmEdicao;
+  const conteudo = document.getElementById("editar-conteudo").value.trim();
   const ficheiroImagem = document.getElementById("editar-imagem").files[0];
-  let conteudoFinal = document.getElementById("editar-conteudo").value.trim();
-  if (ficheiroImagem) {
-    conteudoFinal = await lerComoBase64(ficheiroImagem);
-  }
 
+  // o link acompanha o que foi escrito; se era um texto à parte, o link mantém-se
+  let link = item.link;
+  if (conteudo.startsWith("http")) link = conteudo;
+  else if (temImagemGuardada(item) || item.link === item.conteudo) link = "";
+
+  let tipo = item.tipo;
+  if (tipo === "nota" && link) tipo = "link";
+  if (tipo === "link" && !link) tipo = "nota";
+
+  botao.disabled = true;
   try {
-    await pedido("PUT", `/items/${itemEmEdicao._id}`, {
+    // uma imagem nova substitui o conteudo; sem imagem nova, mantém-se a que já existia
+    let conteudoFinal = temImagemGuardada(item) ? item.conteudo : conteudo;
+    if (ficheiroImagem) {
+      tipo = "imagem";
+      conteudoFinal = await lerComoBase64(ficheiroImagem);
+    }
+
+    await pedido("PUT", `/items/${item._id}`, {
+      tipo: tipo,
       titulo: titulo,
       conteudo: conteudoFinal,
+      link: link,
       tags: tags,
     });
     await abrirBoard(boardAtual);
   } catch (falha) {
     erro.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
   }
 });
 
@@ -430,12 +478,23 @@ function marcarTagAtiva() {
   }
 }
 
-// mostra só os itens com a tag ativa (sem filtro, mostra todos)
+// mostra só os itens com a tag ativa e com o texto pesquisado (sem filtros, mostra todos)
 function mostrarItens(items) {
   grid.innerHTML = "";
-  const visiveis = tagAtiva ? items.filter((item) => (item.tags || []).includes(tagAtiva)) : items;
-  for (const item of visiveis) grid.append(criarCartaoItem(item));
+  const texto = pesquisa.value.trim().toLowerCase();
+
+  for (const item of items) {
+    const tags = item.tags || [];
+    if (tagAtiva && !tags.includes(tagAtiva)) continue;
+
+    // o texto de uma imagem guardada não entra na pesquisa
+    const conteudo = temImagemGuardada(item) ? "" : item.conteudo;
+    const pesquisavel = [item.titulo, conteudo, item.link, ...tags].join(" ").toLowerCase();
+    if (pesquisavel.includes(texto)) grid.append(criarCartaoItem(item));
+  }
 }
+
+pesquisa.addEventListener("input", () => mostrarItens(itemsAtuais));
 
 document.getElementById("criar-board-btn").addEventListener("click", abrirCriarBoard);
 document.getElementById("add-board-btn").addEventListener("click", abrirCriarBoard);
