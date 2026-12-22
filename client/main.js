@@ -55,24 +55,24 @@ async function pedido(metodo, caminho, dados) {
       signal: AbortSignal.timeout(10000), // desiste se o servidor não responder em 10 segundos
     });
   } catch {
-    throw new Error("Não foi possível ligar ao servidor");
+    throw new Error("Could not connect to the server");
   }
 
   let resultado;
   try {
     resultado = await resposta.json();
   } catch {
-    throw new Error("Resposta inesperada do servidor");
+    throw new Error("Unexpected response from the server");
   }
 
   // o token deixou de ser válido (por exemplo, o servidor foi reiniciado)
   if (resposta.status === 401 && token) {
     terminarSessao();
-    document.getElementById("login-erro").textContent = "A sessão terminou, faz login outra vez";
-    throw new Error("A sessão terminou, faz login outra vez");
+    document.getElementById("login-erro").textContent = "Your session has ended, please log in again";
+    throw new Error("Your session has ended, please log in again");
   }
 
-  if (!resposta.ok) throw new Error(resultado.erro || "Resposta inesperada do servidor");
+  if (!resposta.ok) throw new Error(resultado.erro || "Unexpected response from the server");
 
   return resultado;
 }
@@ -80,7 +80,7 @@ async function pedido(metodo, caminho, dados) {
 // Sessão
 async function iniciarSessao(dados) {
   if (!dados || !dados.token || !dados.utilizador || !dados.utilizador.nome) {
-    throw new Error("Resposta inesperada do servidor");
+    throw new Error("Unexpected response from the server");
   }
 
   token = dados.token;
@@ -109,7 +109,7 @@ function terminarSessao() {
   itemsAtuais = [];
   localStorage.removeItem("sessao");
 
-  contaNome.textContent = "Login";
+  contaNome.textContent = "Log in";
   logoutBtn.hidden = true;
   boardList.innerHTML = "";
   boardTitle.textContent = "";
@@ -205,7 +205,7 @@ function criarCartaoItem(item) {
   editar.className = "card-editar";
   const icone = document.createElement("img");
   icone.src = "icon/edit_icon.svg";
-  icone.alt = "Editar";
+  icone.alt = "Edit";
   editar.append(icone);
   editar.addEventListener("click", (evento) => {
     evento.stopPropagation();
@@ -325,7 +325,7 @@ boardForm.addEventListener("submit", async (evento) => {
   const nome = document.getElementById("board-nome").value.trim();
   const descricao = document.getElementById("board-descricao").value.trim();
   if (!nome) {
-    erro.textContent = "A board precisa de um nome";
+    erro.textContent = "The board needs a name";
     return;
   }
 
@@ -379,11 +379,11 @@ itemForm.addEventListener("submit", async (evento) => {
   const descricao = document.getElementById("item-descricao").value.trim();
   const link = document.getElementById("item-link").value.trim();
   if (!titulo) {
-    erro.textContent = "O item precisa de um título";
+    erro.textContent = "The item needs a title";
     return;
   }
   if (link && !linkValido(link)) {
-    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
+    erro.textContent = "The link is not valid (it must start with http:// or https://)";
     return;
   }
 
@@ -426,7 +426,7 @@ function lerComoBase64(ficheiro) {
   return new Promise((resolve, reject) => {
     const leitor = new FileReader();
     leitor.onload = () => resolve(leitor.result);
-    leitor.onerror = () => reject(new Error("Não foi possível ler a imagem"));
+    leitor.onerror = () => reject(new Error("Could not read the image"));
     leitor.readAsDataURL(ficheiro);
   });
 }
@@ -459,11 +459,11 @@ editarForm.addEventListener("submit", async (evento) => {
   const descricao = document.getElementById("editar-descricao").value.trim();
   const link = document.getElementById("editar-link").value.trim();
   if (!titulo) {
-    erro.textContent = "O item precisa de um título";
+    erro.textContent = "The item needs a title";
     return;
   }
   if (link && !linkValido(link)) {
-    erro.textContent = "O link não é válido (tem de começar por http:// ou https://)";
+    erro.textContent = "The link is not valid (it must start with http:// or https://)";
     return;
   }
 
@@ -610,14 +610,14 @@ loginForm.addEventListener("submit", async (evento) => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   if (!email || !password) {
-    erro.textContent = "Preenche o email e a password";
+    erro.textContent = "Enter your email and password";
     return;
   }
 
   // enquanto espera pelo servidor, o botão fica bloqueado
   erro.textContent = "";
   botao.disabled = true;
-  botao.textContent = "A entrar...";
+  botao.textContent = "Logging in...";
   try {
     const resposta = await pedido("POST", "/login", { email: email, password: password });
     await iniciarSessao(resposta);
@@ -640,17 +640,17 @@ registoForm.addEventListener("submit", async (evento) => {
   const email = document.getElementById("registo-email").value.trim();
   const password = document.getElementById("registo-password").value;
   if (!nome || !email || !password) {
-    erro.textContent = "Preenche o nome, o email e a password";
+    erro.textContent = "Enter your name, email and password";
     return;
   }
   if (!email.includes("@")) {
-    erro.textContent = "O email não é válido";
+    erro.textContent = "The email is not valid";
     return;
   }
 
   erro.textContent = "";
   botao.disabled = true;
-  botao.textContent = "A criar conta...";
+  botao.textContent = "Creating account...";
   try {
     const resposta = await pedido("POST", "/registo", { nome: nome, email: email, password: password });
     await iniciarSessao(resposta);
@@ -659,7 +659,7 @@ registoForm.addEventListener("submit", async (evento) => {
     erro.textContent = falha.message;
   } finally {
     botao.disabled = false;
-    botao.textContent = "Criar conta";
+    botao.textContent = "Create account";
   }
 });
 

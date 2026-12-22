@@ -20,7 +20,7 @@ A aplicação liga-se automaticamente ao servidor do DEI, onde o servidor Node e
 
 ### 1. Ligar à rede do DEI
 
-É preciso estar na rede do DEI ou ter a [VPN do DEI](https://helpdesk.dei.uc.pt/configs/eduvpn/) ligada. Sem isso aparece a mensagem "Não foi possível ligar ao servidor".
+É preciso estar na rede do DEI ou ter a [VPN do DEI](https://helpdesk.dei.uc.pt/configs/eduvpn/) ligada. Sem isso aparece a mensagem "Could not connect to the server".
 
 ### 2. Instalar
 
